@@ -3,7 +3,6 @@ It prints "game=PID". It only ever stops what it has started itself."""
 
 import os
 import subprocess
-import sys
 import time
 
 import paths

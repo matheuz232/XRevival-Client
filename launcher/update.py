@@ -101,12 +101,7 @@ def unpack(body, version):
                 if root is None:
                     root = parts[0]
                 name = "/".join(parts[1:])
-                if (
-                    parts[0] != root
-                    or not _allowed(name)
-                    or name in files
-                    or item.flag_bits & 1
-                ):
+                if parts[0] != root or not _allowed(name) or name in files or item.flag_bits & 1:
                     raise Failure("update.damaged")
                 files[name] = z.read(item)
         about = json.loads(files[RELEASE])

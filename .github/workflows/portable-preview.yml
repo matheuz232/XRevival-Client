@@ -6,9 +6,16 @@ on:
       - xrevival/integrate-former-rebel
     paths:
       - ".github/workflows/portable-preview.yml"
-      - "scripts/build_portable.py"
-      - "scripts/check_native_build.py"
+      - ".github/workflows/check.yml"
+      - "scripts/**"
       - "requirements.txt"
+      - "paths.py"
+      - "client/**"
+      - "companion/**"
+      - "gamefiles/**"
+      - "launcher/**"
+      - "native/**"
+      - "server/**"
   workflow_dispatch:
     inputs:
       webview2_fixed_cab_url:

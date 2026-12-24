@@ -45,12 +45,60 @@ DEFAULTS = dict(
 )
 
 
+def _clean_text(value, limit, fallback):
+    if not isinstance(value, str):
+        return fallback
+    cleaned = "".join(char for char in value if char.isprintable()).strip()[:limit]
+    return cleaned or fallback
+
+
+def normalize_settings(value):
+    """Return a complete, type-safe settings object without trusting disk or API input."""
+    source = value if isinstance(value, dict) else {}
+    result = DEFAULTS.copy()
+    result["servers"] = []
+
+    for key, (least, most) in {
+        "warmup": (0, 60),
+        "rivals": (0, 6),
+        "allies": (0, 5),
+        "level": (1, 3),
+    }.items():
+        candidate = source.get(key)
+        if isinstance(candidate, int) and not isinstance(candidate, bool) and least <= candidate <= most:
+            result[key] = candidate
+
+    minutes = source.get("minutes")
+    if minutes is None or isinstance(minutes, int) and not isinstance(minutes, bool) and 1 <= minutes <= 60:
+        result["minutes"] = minutes
+
+    faction = source.get("rival_faction")
+    if isinstance(faction, int) and not isinstance(faction, bool) and faction >= -1:
+        result["rival_faction"] = faction
+
+    result["name"] = _clean_text(source.get("name"), 20, DEFAULTS["name"])
+    for key in ("server", "master", "avatar"):
+        result[key] = _clean_text(source.get(key), 200, DEFAULTS[key])
+
+    servers = source.get("servers")
+    if isinstance(servers, list):
+        result["servers"] = list(dict.fromkeys(
+            cleaned for item in servers
+            if (cleaned := _clean_text(item, 200, "")) and cleaned
+        ))[:10]
+
+    for key in ("updates", "pictures"):
+        if isinstance(source.get(key), bool):
+            result[key] = source[key]
+    return result
+
+
 def settings():
-    return DEFAULTS | {k: v for k, v in paths.load_json(SETTINGS_FILE, {}).items() if k in DEFAULTS}
+    return normalize_settings(paths.load_json(SETTINGS_FILE, {}))
 
 
 def save(value):
-    paths.save_json(SETTINGS_FILE, value)
+    paths.save_json(SETTINGS_FILE, normalize_settings(value))
 
 
 def read(path):

@@ -6,10 +6,11 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-KINDS = {".py", ".js", ".css", ".html", ".svg", ".json", ".md", ".txt", ".c", ".cpp", ".def", ".bat", ".toml", ".yml"}
+KINDS = {".py", ".js", ".css", ".html", ".svg", ".webp", ".json", ".md", ".txt", ".c", ".cpp", ".def", ".bat", ".toml", ".yml"}
 NO_KIND = {"LICENSE", ".gitignore", ".gitattributes", ".editorconfig", ".clang-format", ".prettierignore"}
 PRIVATE = ("data/", "assets/", "state/")
 LIBRARIES = "launcher/web/lib/"  # three.js, with its own licence
+BINARY_ASSETS = {"launcher/web/xrevival-logo.webp"}  # reviewed project branding, not game content
 LARGEST = 150_000
 SIGNS = {
     "a private key": re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY"),
@@ -32,6 +33,10 @@ def problems(name):
         yield "unexpected kind of file"
     with open(os.path.join(ROOT, name), "rb") as f:
         body = f.read()
+    if name in BINARY_ASSETS:
+        if len(body) > 2_000_000 or len(body) < 12 or body[:4] != b"RIFF" or body[8:12] != b"WEBP":
+            yield "invalid or oversized WebP branding asset"
+        return
     if b"\0" in body:
         yield "it is not text"
         return

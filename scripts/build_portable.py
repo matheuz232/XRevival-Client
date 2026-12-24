@@ -68,7 +68,7 @@ def install_python(stage: Path) -> None:
     if not pth.is_file():
         raise RuntimeError(f"Missing embedded Python path file: {pth}")
     entries = [line.strip() for line in pth.read_text(encoding="utf-8").splitlines() if line.strip()]
-    for entry in ("Lib/site-packages", "../..", "import site"):
+    for entry in ("Lib/site-packages", "../..", r"..\\..", "import site"):
         if entry not in entries:
             entries.append(entry)
     pth.write_text("\n".join(entries) + "\n", encoding="utf-8")
@@ -122,7 +122,11 @@ def smoke_test(stage: Path) -> None:
     """Verify the staged private runtime, imports, and prebuilt native library."""
     python = stage / "Runtime" / "Python" / "python.exe"
     code = (
-        "import os, paths; "
+        "import os, sys; "
+        "root = os.path.normcase(os.path.realpath(os.getcwd())); "
+        "search = [os.path.normcase(os.path.realpath(path or os.getcwd())) for path in sys.path]; "
+        "assert root in search, repr(sys.path); "
+        "import paths; "
         "assert paths.PORTABLE; "
         "import capstone, cryptography, lz4, numpy, PIL, unicorn, zstandard, webview; "
         "import launcher.player, launcher.host, launcher.bootstrap; "

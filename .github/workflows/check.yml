@@ -75,3 +75,6 @@ jobs:
 
       - name: Run tests
         run: python -m tests
+
+      - name: Compile native Windows binaries
+        run: python scripts/check_native_build.py

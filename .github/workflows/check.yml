@@ -67,6 +67,7 @@ jobs:
         run: |
           python scripts/check_clean.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m black --diff scripts/check_native_build.py
           python -m black --check .
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 

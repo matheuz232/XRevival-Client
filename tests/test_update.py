@@ -102,11 +102,11 @@ with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as kep
     fails("update.damaged", update.unpack, good, "1.2.0")
     fails("update.damaged", update.unpack, good[:-30], "1.1.0")
     fails("update.damaged", update.unpack, packed("1.1.0", {"a.py": ""}, ["b.py"]), "1.1.0")
-    for name in ("../out.py", "state/launcher.json", "Data/x", "c:/x", "sub/../../x", "a\\b", "CON", "nul.txt", "file. ", "bad\\x01name"):
+    for name in ("../out.py", "state/launcher.json", "Data/x", "c:/x", "sub/../../x", "a\\b", "CON", "nul.txt", "file. "):
         assert not update._allowed(name), name
         if "\\" not in name:
-    assert not update._allowed("bad" + chr(1) + "name")
             fails("update.damaged", update.unpack, packed("1.1.0", {name: ""}), "1.1.0")
+    assert not update._allowed("bad" + chr(1) + "name")
 
     # --- placing it
     def start():

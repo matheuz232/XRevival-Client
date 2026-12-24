@@ -26,6 +26,7 @@ WITHOUT_TABLES = {
     "update",
     "web_ports",
     "welcome",
+    "window_paths",
 }
 HERE = os.path.dirname(os.path.abspath(__file__))
 

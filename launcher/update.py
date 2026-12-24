@@ -109,9 +109,18 @@ def unpack(body, version):
                 if root is None:
                     root = parts[0]
                 name = "/".join(parts[1:])
-                if parts[0] != root or not _allowed(name) or name in files or item.flag_bits & 1:
+                key = unicodedata.normalize("NFC", name).casefold()
+                if parts[0] != root or not _allowed(name) or key in canonical or item.flag_bits & 1:
                     raise Failure("update.damaged")
+                canonical.add(key)
                 files[name] = z.read(item)
+            # A file cannot also be a parent directory of another archive entry.
+            if any(
+                unicodedata.normalize("NFC", "/".join(name.split("/")[:index])).casefold() in canonical
+                for name in files
+                for index in range(1, len(name.split("/")))
+            ):
+                raise Failure("update.damaged")
         about = json.loads(files[RELEASE])
         good = (
             isinstance(about, dict)

@@ -27,16 +27,25 @@ jobs:
       - name: Download and extract WebView2 Fixed Version
         shell: pwsh
         env:
-          WEBVIEW2_CAB_URL: ${{ inputs.webview2_fixed_cab_url }}
+          WEBVIEW2_FIXED_CAB_URL: ${{ inputs.webview2_fixed_cab_url }}
         run: |
-          if ([string]::IsNullOrWhiteSpace($env:WEBVIEW2_CAB_URL)) {
+          if ([string]::IsNullOrWhiteSpace($env:WEBVIEW2_FIXED_CAB_URL)) {
             throw "A direct Microsoft WebView2 Fixed Version CAB URL is required."
+          }
+
+          $uri = [System.Uri]$env:WEBVIEW2_FIXED_CAB_URL
+          if (
+            $uri.Scheme -ne "https" -or
+            $uri.DnsSafeHost -ne "msedge.sf.dl.delivery.mp.microsoft.com" -or
+            $uri.AbsolutePath -notmatch "\.cab$"
+          ) {
+            throw "Use an HTTPS x64 CAB URL hosted on Microsoft's official WebView2 CDN."
           }
 
           $cab = Join-Path $env:RUNNER_TEMP "webview2-fixed.cab"
           $destination = Join-Path $env:RUNNER_TEMP "webview2-fixed"
           New-Item -ItemType Directory -Force -Path $destination | Out-Null
-          Invoke-WebRequest -Uri $env:WEBVIEW2_CAB_URL -OutFile $cab
+          Invoke-WebRequest -Uri $uri.AbsoluteUri -OutFile $cab
 
           $expand = Join-Path $env:WINDIR "System32\expand.exe"
           & $expand $cab "-F:*" $destination
@@ -49,6 +58,16 @@ jobs:
           if (-not $runtime) {
             throw "The downloaded CAB did not contain msedgewebview2.exe."
           }
+
+          $signature = Get-AuthenticodeSignature -FilePath $runtime.FullName
+          if (
+            $signature.Status -ne "Valid" -or
+            -not $signature.SignerCertificate -or
+            $signature.SignerCertificate.Subject -notmatch "Microsoft Corporation"
+          ) {
+            throw "The WebView2 runtime executable does not have a valid Microsoft code signature."
+          }
+
           "WEBVIEW2_FIXED_RUNTIME_DIR=$($runtime.Directory.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Install build-only Python dependencies

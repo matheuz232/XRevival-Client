@@ -87,15 +87,36 @@ def _allowed(name):
 
 
 def unpack(body, version):
-    """{name: contents} of the ZIP of a release, after checking that it is what it says"""
+    """{name: contents} of a release ZIP, after checking its layout and manifest."""
     try:
         with zipfile.ZipFile(io.BytesIO(body)) as z:
             entries = [i for i in z.infolist() if not i.is_dir()]
-            if sum(i.file_size for i in entries) > LARGEST:
+            if not entries or len(entries) > 2000 or sum(i.file_size for i in entries) > LARGEST:
                 raise Failure("update.damaged")
-            files = {i.filename.partition("/")[2]: z.read(i) for i in entries}
+            files, root = {}, None
+            for item in entries:
+                parts = item.filename.split("/")
+                if len(parts) < 2 or not parts[0] or len(item.filename) > 260:
+                    raise Failure("update.damaged")
+                if root is None:
+                    root = parts[0]
+                name = "/".join(parts[1:])
+                if (
+                    parts[0] != root
+                    or not _allowed(name)
+                    or name in files
+                    or item.flag_bits & 1
+                ):
+                    raise Failure("update.damaged")
+                files[name] = z.read(item)
         about = json.loads(files[RELEASE])
-        good = about["version"] == version and sorted(about["files"]) == sorted(files.keys() - {RELEASE}) and all(map(_allowed, files))
+        good = (
+            isinstance(about, dict)
+            and about.get("version") == version
+            and isinstance(about.get("files"), list)
+            and sorted(about["files"]) == sorted(files.keys() - {RELEASE})
+            and all(map(_allowed, files))
+        )
     except (zipfile.BadZipFile, KeyError, ValueError, TypeError, RuntimeError) as e:
         raise Failure("update.damaged") from e
     if not good:

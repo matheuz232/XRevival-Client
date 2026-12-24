@@ -66,4 +66,6 @@ jobs:
         run: python -m tests
 
       - name: Compile native Windows binaries
+        env:
+          PYTHONPATH: .
         run: python scripts/check_native_build.py

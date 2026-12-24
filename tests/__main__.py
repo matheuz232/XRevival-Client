@@ -18,6 +18,7 @@ WITHOUT_TABLES = {
     "i18n",
     "memory",
     "paths",
+    "portable_package",
     "proxy",
     "random_map",
     "session",

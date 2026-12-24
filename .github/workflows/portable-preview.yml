@@ -1,0 +1,73 @@
+name: portable-preview
+
+on:
+  workflow_dispatch:
+    inputs:
+      webview2_fixed_cab_url:
+        description: Direct Microsoft URL for the x64 WebView2 Fixed Version CAB package
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - name: Check out XRevival
+        uses: actions/checkout@v4
+
+      - name: Set up CPython 3.13 x64
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          architecture: "x64"
+
+      - name: Download and extract WebView2 Fixed Version
+        shell: pwsh
+        env:
+          WEBVIEW2_CAB_URL: ${{ inputs.webview2_fixed_cab_url }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:WEBVIEW2_CAB_URL)) {
+            throw "A direct Microsoft WebView2 Fixed Version CAB URL is required."
+          }
+
+          $cab = Join-Path $env:RUNNER_TEMP "webview2-fixed.cab"
+          $destination = Join-Path $env:RUNNER_TEMP "webview2-fixed"
+          New-Item -ItemType Directory -Force -Path $destination | Out-Null
+          Invoke-WebRequest -Uri $env:WEBVIEW2_CAB_URL -OutFile $cab
+
+          $expand = Join-Path $env:WINDIR "System32\expand.exe"
+          & $expand $cab "-F:*" $destination
+          if ($LASTEXITCODE -ne 0) {
+            throw "Failed to extract the WebView2 Fixed Version CAB (expand.exe exit code $LASTEXITCODE)."
+          }
+
+          $runtime = Get-ChildItem -Path $destination -Filter "msedgewebview2.exe" -File -Recurse |
+            Select-Object -First 1
+          if (-not $runtime) {
+            throw "The downloaded CAB did not contain msedgewebview2.exe."
+          }
+          "WEBVIEW2_FIXED_RUNTIME_DIR=$($runtime.Directory.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Install build-only Python dependencies
+        run: python -m pip install --disable-pip-version-check -r requirements.txt black pyflakes
+
+      - name: Run source checks
+        run: |
+          python scripts/check_clean.py
+          python -m black --check .
+          python -m pyflakes client companion gamefiles launcher scripts server paths.py
+          python -m tests
+
+      - name: Build XRevival Portable
+        run: python scripts/build_portable.py --output dist
+
+      - name: Publish portable preview artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: XRevival-Portable-preview
+          path: dist/XRevival-Portable.zip
+          if-no-files-found: error
+          retention-days: 14

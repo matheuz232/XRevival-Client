@@ -17,7 +17,8 @@ RUN_LOG, HELPER_LOG, SERVER_LOG = paths.state("run_game.log"), paths.state("help
 HIDDEN = 0x08000000
 MATCH_PORTS = (11010, 11020)
 CONTROL_PORT = 11030  # of server/admin.py
-PORTS = (80, 443, 8080, 9443, 11000, 11001, 11002, *MATCH_PORTS)
+# The local HTTP/TLS listeners bind ephemeral ports; desktop apps (notably Steam) may own 8080.
+PORTS = (11000, 11001, 11002, *MATCH_PORTS)
 RETRIES = 5
 # what appears in the logs as the game moves on: (mark, text, percent)
 STEPS = (

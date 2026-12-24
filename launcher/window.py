@@ -217,6 +217,26 @@ class Window:
         user32.SetForegroundWindow(hwnd)
         return True
 
+    def _prepare_webview_runtime(self, runtime):
+        """Grant the WebView2 sandbox identities read access to the fixed runtime on Windows 10+."""
+        marker = paths.state("webview2_acl.json")
+        runtime = os.path.abspath(runtime)
+        saved = paths.load_json(marker, {})
+        if isinstance(saved, dict) and saved.get("runtime") == runtime and saved.get("ready") is True:
+            return
+
+        system_root = os.environ.get("SystemRoot", r"C:\Windows")
+        icacls = os.path.join(system_root, "System32", "icacls.exe")
+        if not os.path.isfile(icacls):
+            raise FileNotFoundError("The Windows icacls utility is required to prepare the bundled WebView2 sandbox permissions.")
+        for sid in ("S-1-15-2-2", "S-1-15-2-1"):
+            command = [icacls, runtime, "/grant", f"*{sid}:(OI)(CI)(RX)", "/T", "/C"]
+            result = subprocess.run(command, capture_output=True, text=True, errors="replace", timeout=180)
+            if result.returncode:
+                detail = (result.stderr or result.stdout).strip().splitlines()
+                raise OSError("Could not prepare the bundled WebView2 runtime permissions: " + (detail[-1] if detail else str(result.returncode)))
+        paths.save_json(marker, {"runtime": runtime, "ready": True})
+
     def _show(self, url):
         if os.environ.get("FR_WINDOW_TEST"):
             return print(url, flush=True)
@@ -225,6 +245,9 @@ class Window:
             executable = os.path.join(runtime, "msedgewebview2.exe")
             if not os.path.isfile(executable):
                 raise FileNotFoundError(f"Bundled WebView2 runtime is missing: {executable}")
+            if runtime.startswith("\\\\"):
+                raise OSError("XRevival Portable must be extracted to a local drive. WebView2 Fixed Version does not support network or UNC paths.")
+            self._prepare_webview_runtime(runtime)
             os.environ["WEBVIEW2_BROWSER_EXECUTABLE_FOLDER"] = runtime
             os.environ["WEBVIEW2_USER_DATA_FOLDER"] = paths.state("WebView2")
             os.makedirs(os.environ["WEBVIEW2_USER_DATA_FOLDER"], exist_ok=True)

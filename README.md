@@ -22,3 +22,8 @@ Generated folders containing data or assets extracted from a player's own copy, 
 ## Current implementation branch
 
 The active integration work is in `xrevival/integrate-former-rebel`. It includes the imported base, the initial Steam/8080 port correction, portable runtime scaffolding, and the first unified hosting/welcome implementation. This work is not yet a tested release and no ready-to-download portable ZIP is published.
+
+
+### Portable WebView2 requirements
+
+The Portable Edition ships its own WebView2 Fixed Version runtime. Microsoft documents that Fixed Version files exceed 250 MB, require the application to update the runtime along with releases, and do not run from network/UNC paths. Recent Fixed Version releases on Windows 10 also require read/execute ACL entries for the AppContainer package SIDs; the launcher prepares these permissions on first launch. See Microsoft's [distribution guide](https://learn.microsoft.com/microsoft-edge/webview2/concepts/distribution) and [WebView2 runtime reference](https://learn.microsoft.com/en-us/microsoft-edge/webview2/reference/win32/webview2-idl).

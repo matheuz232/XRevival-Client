@@ -156,10 +156,11 @@ def main():
     listen(11001, attend, context=context)
     listen(PROXY, attend, context=context)
     listen(11000, hold)
-    for port in (80, 8080):
-        web_services.serve(port, log)
-    for port in (443, 9443):
-        web_services.serve(port, log, secure=True)
+    # Bind ephemeral loopback ports so Steam and other desktop applications cannot collide.
+    http_port = web_services.serve(0, log)
+    https_port = web_services.serve(0, log, secure=True)
+    web_services.configure_local_ports(http_port, https_port)
+    paths.save_json(paths.state("web_ports.json"), {"http": http_port, "https": https_port})
     while True:
         time.sleep(3600)
 

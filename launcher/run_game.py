@@ -18,8 +18,8 @@ ARGUMENTS = """
 
 
 def console_python():
-    """pythonw has no output to write to"""
-    return sys.executable.replace("pythonw", "python")
+    """Use the bundled runtime in portable mode and a console interpreter in development."""
+    return paths.python_executable(console=True)
 
 
 def module(name, *arguments, log, env=None):
@@ -41,9 +41,31 @@ def stop(process):
         subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"], capture_output=True, creationflags=HIDDEN)
 
 
+def wait_for_web_ports(process, timeout=25):
+    """Wait for front_door to bind and publish both web listeners."""
+    path = paths.state("web_ports.json")
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        value = paths.load_json(path, {})
+        if isinstance(value, dict):
+            try:
+                http_port, https_port = int(value["http"]), int(value["https"])
+                if 1 <= http_port <= 65535 and 1 <= https_port <= 65535:
+                    return http_port, https_port
+            except (KeyError, TypeError, ValueError):
+                pass
+        if process.poll() is not None:
+            raise RuntimeError(
+                f"Local server exited during startup ({process.returncode}). "
+                f"See {paths.state('server_errors.log')} and {paths.state('server.log')}."
+            )
+        time.sleep(0.1)
+    raise TimeoutError(f"Local server did not publish its web ports within {timeout}s.")
+
+
 def main():
     folder = paths.game()
-    for leftover in (os.path.join(folder, "events.log"), paths.state("orders.txt"), paths.state("inside.txt")):
+    for leftover in (os.path.join(folder, "events.log"), paths.state("orders.txt"), paths.state("inside.txt"), paths.state("web_ports.json")):
         if os.path.exists(leftover):
             os.remove(leftover)
     certificate = paths.state("web_cert.pem")
@@ -52,8 +74,9 @@ def main():
     env = os.environ | {"FR_HOSTS": " ".join(services["domains"]), "SSL_CERT_FILE": certificate, "SSL_CERT_DIR": paths.STATE}
     server = module("server.front_door", log="server_errors.log", env=env)
     try:
-        time.sleep(4)
-        game = subprocess.Popen([paths.program(folder), *(x.format(service=service) for x in ARGUMENTS)], cwd=folder, env=env)
+        http_port, https_port = wait_for_web_ports(server)
+        game_env = env | {"FR_HTTP_PORT": str(http_port), "FR_HTTPS_PORT": str(https_port)}
+        game = subprocess.Popen([paths.program(folder), *(x.format(service=service) for x in ARGUMENTS)], cwd=folder, env=game_env)
         print(f"game={game.pid}", flush=True)
         module("companion.watcher", game.pid, log="watcher.log")
         module("companion.helper", game.pid, os.environ.get("FR_SERVER") or "127.0.0.1", log="helper.log")

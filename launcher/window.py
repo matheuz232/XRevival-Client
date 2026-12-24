@@ -2,6 +2,7 @@
 An Api has methods do_NAME(data) -> dict, state(), busy() and file(route, query). When something cannot be done it raises UserError.
 changed() wakes up the page, which receives state() through /events."""
 
+import ctypes
 import json
 import mimetypes
 import os
@@ -21,7 +22,7 @@ from launcher import i18n
 from launcher.i18n import t
 
 WEB = os.path.join(paths.ROOT, "launcher", "web")
-PROFILE = os.path.join(os.environ.get("LOCALAPPDATA", paths.STATE), "FormerRebel")  # which window is open, and the profile of Edge
+PROFILE = paths.state("window_profile")  # window locks and WebView2 profile stay with the portable folder
 HIDDEN = 0x08000000
 UPLOAD_LIMIT = 8 << 20
 DAY = "max-age=86400"
@@ -203,6 +204,19 @@ class Window:
     def _show(self, url):
         if os.environ.get("FR_WINDOW_TEST"):
             return print(url, flush=True)
+        if paths.PORTABLE:
+            runtime = os.path.join(paths.ROOT, "Runtime", "WebView2")
+            executable = os.path.join(runtime, "msedgewebview2.exe")
+            if not os.path.isfile(executable):
+                raise FileNotFoundError(f"Bundled WebView2 runtime is missing: {executable}")
+            os.environ["WEBVIEW2_BROWSER_EXECUTABLE_FOLDER"] = runtime
+            os.environ["WEBVIEW2_USER_DATA_FOLDER"] = paths.state("WebView2")
+            os.makedirs(os.environ["WEBVIEW2_USER_DATA_FOLDER"], exist_ok=True)
+            import webview
+
+            webview.create_window("XRevival", url, width=self.size[0], height=self.size[1], min_size=(1080, 720), background_color="#0b0d12")
+            webview.start(gui="edgechromium", debug=False)
+            return
         folders = [os.environ.get(k, "") for k in ("ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA")]
         edge = next(filter(os.path.isfile, (os.path.join(f, "Microsoft", "Edge", "Application", "msedge.exe") for f in folders)), None)
         if not edge:
@@ -215,7 +229,7 @@ class Window:
         """another process, with the code there is now, goes on serving the page that is open"""
         self.server.shutdown()
         self.server.server_close()
-        subprocess.Popen([sys.executable, "-m", "launcher." + self.name], cwd=paths.ROOT, env={**os.environ, AGAIN: f"{self.port} {self.key}"})
+        subprocess.Popen([paths.python_executable(), "-m", "launcher." + self.name], cwd=paths.ROOT, env={**os.environ, AGAIN: f"{self.port} {self.key}"})
         os._exit(0)
 
     def open(self):
@@ -236,10 +250,46 @@ class Window:
 
 
 def ask_folder(title, start):
-    """the Windows dialog to choose a folder, in another process (tkinter wants the main thread)"""
-    code = (
-        "import sys, tkinter; from tkinter import filedialog; r = tkinter.Tk(); r.withdraw(); r.attributes('-topmost', 1); "
-        "sys.stdout.buffer.write((filedialog.askdirectory(parent=r, title=sys.argv[1], initialdir=sys.argv[2]) or '').encode())"
-    )
-    r = subprocess.run([sys.executable, "-c", code, title, start], capture_output=True, creationflags=HIDDEN)
-    return r.stdout.decode("utf-8", "replace").strip()
+    """Use the native Windows folder picker; no Tkinter or separate Python process."""
+    from ctypes import wintypes
+
+    BIF_RETURNONLYFSDIRS, BIF_EDITBOX, BIF_NEWDIALOGSTYLE = 0x0001, 0x0010, 0x0040
+    BFFM_INITIALIZED, BFFM_SETSELECTIONW = 1, 0x0467
+
+    class BrowseInfo(ctypes.Structure):
+        _fields_ = [
+            ("hwndOwner", wintypes.HWND), ("pidlRoot", ctypes.c_void_p),
+            ("pszDisplayName", wintypes.LPWSTR), ("lpszTitle", wintypes.LPCWSTR),
+            ("ulFlags", wintypes.UINT), ("lpfn", ctypes.c_void_p),
+            ("lParam", wintypes.LPARAM), ("iImage", ctypes.c_int),
+        ]
+
+    send_message = ctypes.windll.user32.SendMessageW
+    selection = ctypes.create_unicode_buffer(start or "")
+    callback_type = ctypes.WINFUNCTYPE(ctypes.c_int, wintypes.HWND, wintypes.UINT, wintypes.LPARAM, wintypes.LPARAM)
+
+    @callback_type
+    def callback(hwnd, message, _param, data):
+        if message == BFFM_INITIALIZED and start:
+            send_message(hwnd, BFFM_SETSELECTIONW, 1, data)
+        return 0
+
+    display = ctypes.create_unicode_buffer(32768)
+    info = BrowseInfo()
+    info.pszDisplayName = ctypes.cast(display, wintypes.LPWSTR)
+    info.lpszTitle = title
+    info.ulFlags = BIF_RETURNONLYFSDIRS | BIF_EDITBOX | BIF_NEWDIALOGSTYLE
+    info.lpfn = ctypes.cast(callback, ctypes.c_void_p)
+    info.lParam = ctypes.addressof(selection) if start else 0
+
+    shell = ctypes.windll.shell32
+    shell.SHBrowseForFolderW.restype = ctypes.c_void_p
+    shell.SHBrowseForFolderW.argtypes = [ctypes.POINTER(BrowseInfo)]
+    pidl = shell.SHBrowseForFolderW(ctypes.byref(info))
+    if not pidl:
+        return ""
+    try:
+        shell.SHGetPathFromIDListW.argtypes = [ctypes.c_void_p, wintypes.LPWSTR]
+        return display.value if shell.SHGetPathFromIDListW(pidl, display) else ""
+    finally:
+        ctypes.windll.ole32.CoTaskMemFree(ctypes.c_void_p(pidl))

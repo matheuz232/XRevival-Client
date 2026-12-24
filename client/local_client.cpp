@@ -18,6 +18,7 @@
 #include <tlhelp32.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
 
@@ -188,13 +189,22 @@ static INT WSAAPI h_infoEx(PCWSTR n, PCWSTR s, DWORD ns, LPGUID id, const ADDRIN
                            LPLOOKUPSERVICE_COMPLETION_ROUTINE cb, LPHANDLE lh) {
     return o_infoEx(Retired(n) ? L"127.0.0.1" : n, s, ns, id, h, r, t, ov, cb, lh);
 }
+static u_short LocalPort(const char* variable, u_short fallback) {
+    char value[16] = {};
+    DWORD n = GetEnvironmentVariableA(variable, value, (DWORD)sizeof value);
+    if (!n || n >= sizeof value) return fallback;
+    char* end = nullptr;
+    unsigned long port = strtoul(value, &end, 10);
+    if (end == value || *end || port == 0 || port > 65535) return fallback;
+    return (u_short)port;
+}
 static const sockaddr* Local(const sockaddr* a, sockaddr_in* b) {
     if (!a || a->sa_family != AF_INET) return a;
     *b = *(const sockaddr_in*)a;
     u_short p = ntohs(b->sin_port);
     if (p != 443 && p != 80) return a;
     b->sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-    b->sin_port = htons(p == 443 ? 9443 : 8080);
+    b->sin_port = htons(p == 443 ? LocalPort("FR_HTTPS_PORT", 9443) : LocalPort("FR_HTTP_PORT", 8080));
     return (const sockaddr*)b;
 }
 static int WSAAPI h_connect(SOCKET s, const sockaddr* a, int n) {

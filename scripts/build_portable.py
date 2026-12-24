@@ -1,0 +1,143 @@
+"""Build a self-contained Windows x64 XRevival portable folder and ZIP.
+
+Run on a Windows x64 developer machine with CPython 3.13. The Fixed Version
+WebView2 Runtime is supplied through WEBVIEW2_FIXED_RUNTIME_DIR; player machines
+do not download or install Python packages or compiler tools.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import urllib.request
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE_FOLDERS = ("client", "companion", "gamefiles", "launcher", "server", "docs")
+ROOT_FILES = ("paths.py", "requirements.txt", "README.md", "LICENSE", "LEGAL.md", "THIRD_PARTY.md", "SECURITY.md")
+PYTHON_VERSION = ".".join(map(str, sys.version_info[:3]))
+
+
+def sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def run(command: list[str], **kwargs) -> None:
+    subprocess.run(command, cwd=ROOT, check=True, **kwargs)
+
+
+def copy_source(stage: Path) -> None:
+    for name in SOURCE_FOLDERS:
+        shutil.copytree(ROOT / name, stage / name, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo"))
+    for name in ROOT_FILES:
+        shutil.copy2(ROOT / name, stage / name)
+    (stage / "xrevival.portable").write_text("XRevival portable package marker\n", encoding="utf-8")
+    for folder in ("Data/GameData", "Data/Assets", "Data/State", "Components"):
+        (stage / folder).mkdir(parents=True, exist_ok=True)
+
+
+def install_python(stage: Path) -> None:
+    if os.name != "nt" or sys.maxsize <= 2**32:
+        raise RuntimeError("Build the portable package on Windows x64.")
+    runtime = stage / "Runtime" / "Python"
+    runtime.mkdir(parents=True)
+    archive_name = f"python-{PYTHON_VERSION}-embed-amd64.zip"
+    archive_path = stage / "Runtime" / archive_name
+    url = f"https://www.python.org/ftp/python/{PYTHON_VERSION}/{archive_name}"
+    urllib.request.urlretrieve(url, archive_path)
+    with zipfile.ZipFile(archive_path) as archive:
+        archive.extractall(runtime)
+    archive_path.unlink()
+
+    major_minor = f"{sys.version_info.major}{sys.version_info.minor}"
+    pth = runtime / f"python{major_minor}._pth"
+    if not pth.is_file():
+        raise RuntimeError(f"Missing embedded Python path file: {pth}")
+    entries = [line.strip() for line in pth.read_text(encoding="utf-8").splitlines() if line.strip()]
+    for entry in ("Lib/site-packages", "../..", "import site"):
+        if entry not in entries:
+            entries.append(entry)
+    pth.write_text("\n".join(entries) + "\n", encoding="utf-8")
+
+    site_packages = runtime / "Lib" / "site-packages"
+    site_packages.mkdir(parents=True, exist_ok=True)
+    run([sys.executable, "-m", "pip", "install", "--disable-pip-version-check", "--only-binary=:all:", "-r", str(ROOT / "requirements.txt"), "--target", str(site_packages)])
+
+
+def include_webview2(stage: Path, runtime_source: Path) -> None:
+    if not (runtime_source / "msedgewebview2.exe").is_file():
+        raise RuntimeError("Fixed Version WebView2 directory must contain msedgewebview2.exe.")
+    shutil.copytree(runtime_source, stage / "Runtime" / "WebView2", dirs_exist_ok=True)
+
+
+def build_native(stage: Path, zig: str) -> None:
+    import paths
+    from launcher import build_client
+
+    folder = tempfile.mkdtemp(prefix="xrevival-native-")
+    try:
+        built = build_client.build(print, zig=zig)
+        target = stage / "Components" / "upc_r2_loader64.dll"
+        shutil.copy2(built, target)
+        source = ROOT / "client" / "local_client.cpp"
+        manifest = {
+            "architecture": "x86_64",
+            "source_sha256": sha256(source),
+            "dll_sha256": sha256(target),
+            "compiler": build_client.ZIG,
+        }
+        (stage / "Components" / "client-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+
+
+def build_bootstrap(stage: Path, zig: str) -> None:
+    source = ROOT / "native" / "xrevival_bootstrap.c"
+    output = stage / "XRevival.exe"
+    run([zig, "cc", "-target", "x86_64-windows-gnu", "-municode", "-O2", "-s", "-Wl,-subsystem,windows", str(source), "-o", str(output)])
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--webview-runtime", default=os.environ.get("WEBVIEW2_FIXED_RUNTIME_DIR"))
+    parser.add_argument("--output", default=str(ROOT / "dist"))
+    args = parser.parse_args()
+    if sys.version_info[:2] != (3, 13):
+        raise RuntimeError("Build the portable package with CPython 3.13 x64.")
+    if not args.webview_runtime:
+        raise RuntimeError("Set WEBVIEW2_FIXED_RUNTIME_DIR to the extracted WebView2 Fixed Version Runtime.")
+
+    output = Path(args.output)
+    output.mkdir(parents=True, exist_ok=True)
+    from launcher import build_client
+
+    with tempfile.TemporaryDirectory(prefix="xrevival-release-tools-") as tools_dir:
+        zig = build_client._download(tools_dir)
+        with tempfile.TemporaryDirectory(prefix="xrevival-portable-") as stage_dir:
+            stage = Path(stage_dir) / "XRevival-Portable"
+            stage.mkdir()
+            copy_source(stage)
+            install_python(stage)
+            include_webview2(stage, Path(args.webview_runtime).resolve())
+            build_native(stage, zig)
+            build_bootstrap(stage, zig)
+            target = output / "XRevival-Portable.zip"
+            with zipfile.ZipFile(target, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=7) as archive:
+                for path in sorted(stage.rglob("*")):
+                    if path.is_file():
+                        archive.write(path, path.relative_to(stage.parent))
+            print(f"Created {target} ({target.stat().st_size:,} bytes)")
+
+
+if __name__ == "__main__":
+    main()

@@ -5,3 +5,4 @@ numpy==2.3.2
 pillow==13.0.0
 unicorn==2.1.4
 zstandard==0.26.0
+pywebview==6.2.1

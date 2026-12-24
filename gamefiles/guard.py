@@ -7,6 +7,8 @@ import subprocess
 import sys
 from ctypes import wintypes as W
 
+import paths
+
 AGAIN = "FR_WITHOUT_GUARD"
 POLICY = 7  # ProcessControlFlowGuardPolicy
 MITIGATIONS = 0x20007  # PROC_THREAD_ATTRIBUTE_MITIGATION_POLICY
@@ -76,4 +78,4 @@ def leave():
     if on() and AGAIN not in os.environ:
         os.environ[AGAIN] = "1"
         sys.stdout.flush()
-        sys.exit(run([sys.executable, *sys.orig_argv[1:]]))
+        sys.exit(run([paths.python_executable(console=True), *sys.orig_argv[1:]]))

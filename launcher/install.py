@@ -20,7 +20,7 @@ from launcher.i18n import t
 
 HIDDEN = 0x08000000
 LAST_VERSION = "main_D6126914_"  # how version.txt begins
-REQUIREMENTS = dict(capstone="capstone", cryptography="cryptography", lz4="lz4", numpy="numpy", PIL="pillow", unicorn="unicorn", zstandard="zstandard")
+REQUIREMENTS = dict(capstone="capstone", cryptography="cryptography", lz4="lz4", numpy="numpy", PIL="pillow", unicorn="unicorn", zstandard="zstandard", webview="pywebview")
 WEB, MATCH, CLIENT = ((paths.state(x + "_cert.pem"), paths.state(x + "_key.pem")) for x in ("web", "server", "client"))
 CLIENT_PASSWORD = b"1234"  # written in the game, which only opens the key of its own side with it
 # our file, its place in the game folder, what is added to the name of the original
@@ -117,10 +117,12 @@ def install_components(tell):
     wanted = missing()
     if not wanted:
         return
+    if paths.PORTABLE:
+        raise Failure("The portable package is incomplete; bundled modules are missing: " + ", ".join(wanted))
     tell(t("install.components", names=", ".join(wanted)))
     with open(os.path.join(paths.ROOT, "requirements.txt")) as f:
         tested = [line.strip() for line in f if line.split("==")[0] in wanted]  # with the version this project was tested with
-    command = [sys.executable.replace("pythonw", "python"), "-m", "pip", "install", "--disable-pip-version-check", "--only-binary=:all:", *tested]
+    command = [paths.python_executable(console=True), "-m", "pip", "install", "--disable-pip-version-check", "--only-binary=:all:", *tested]
     r = subprocess.run(command, capture_output=True, text=True, errors="replace", creationflags=HIDDEN)
     importlib.invalidate_caches()
     if missing():
@@ -285,7 +287,7 @@ def tables_ok():
 
 def _run(module, program, tell):
     """a module of the project in a process of its own, which receives the parts of the program through its input. What it prints as "40%" is its progress"""
-    command = [sys.executable.replace("pythonw", "python"), "-m", module]
+    command = [paths.python_executable(console=True), "-m", module]
     with tempfile.TemporaryFile() as errors:
         p = subprocess.Popen(command, cwd=paths.ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=errors, creationflags=HIDDEN)
         try:

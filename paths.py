@@ -2,12 +2,29 @@
 
 import json
 import os
+import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-DATA = os.path.join(ROOT, "data")  # tables built from the player's own copy of the game
-ASSETS = os.path.join(ROOT, "assets")  # pictures and 3D models for the launcher, same origin
-STATE = os.environ.get("FR_STATE_FOLDER") or os.path.join(ROOT, "state")  # settings, keys, logs and everything else created at run time
+PORTABLE = os.path.isfile(os.path.join(ROOT, "xrevival.portable"))
+DATA = os.path.join(ROOT, "Data", "GameData") if PORTABLE else os.path.join(ROOT, "data")
+ASSETS = os.path.join(ROOT, "Data", "Assets") if PORTABLE else os.path.join(ROOT, "assets")
+STATE = os.environ.get("FR_STATE_FOLDER") or (os.path.join(ROOT, "Data", "State") if PORTABLE else os.path.join(ROOT, "state"))
 CLIENT = os.path.join(ROOT, "client")
+RUNTIME = os.path.join(ROOT, "Runtime", "Python")
+
+
+def python_executable(console=False):
+    """Use the portable runtime when present; never fall back to system Python in portable mode."""
+    if PORTABLE:
+        name = "python.exe" if console else "pythonw.exe"
+        executable = os.path.join(RUNTIME, name)
+        if not os.path.isfile(executable):
+            raise FileNotFoundError(f"Bundled XRevival runtime is missing: {executable}")
+        return executable
+    executable = sys.executable
+    if console and os.path.basename(executable).lower() == "pythonw.exe":
+        executable = os.path.join(os.path.dirname(executable), "python.exe")
+    return executable
 GAME_SETTING = os.path.join(STATE, "game.json")
 ARCHIVE_INDEX = os.path.join("hunter", "sdf", "pc", "data", "sdf.sdftoc")
 

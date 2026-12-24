@@ -34,8 +34,8 @@ PARAMETERS = {
     "us-sdkClientUrlsPlaceholders": {"env": "prod", "spaceId": SPACE},
     "us-sdkClientUrls": {
         **{k + "Url": SERVICES for k in ("backend", "gateway", "auth", "users", "profiles", "spaces", "applications", "entities")},
-        "telemetryUrl": "http://127.0.0.1:8080",
-        "websocketUrl": f"wss://{NAMES['web']}:9443",
+        "telemetryUrl": "http://127.0.0.1:8080",  # replaced after the OS allocates the HTTP listener
+        "websocketUrl": f"wss://{NAMES['web']}",  # the native client redirects port 443
     },
     "us-sdkClientHttpConfig": {"timeoutMs": 30000, "maxRetries": 3},
     "us-sdkClientFeaturesSwitches": {
@@ -112,6 +112,16 @@ PARAMETERS = {
     "battlecat-microServiceKillSwitches": {},
 }
 WITH_FIELDS = {"battlecat-keelSettings"}  # read by the game as group -> "fields" -> value (0x14029e9d6); without it everything stays at its default
+
+
+def configure_local_ports(http_port, https_port):
+    """Point game telemetry at the actual loopback HTTP port selected by Windows."""
+    http_port, https_port = int(http_port), int(https_port)
+    if not (1 <= http_port <= 65535 and 1 <= https_port <= 65535):
+        raise ValueError("invalid local web-service port")
+    PARAMETERS["us-sdkClientUrls"]["telemetryUrl"] = f"http://127.0.0.1:{http_port}"
+    # HTTPS remains addressed by its original hostname on 443; the native client
+    # redirects that connection to the OS-selected FR_HTTPS_PORT on loopback.
 
 
 def player_name():
@@ -227,4 +237,6 @@ def serve(port, log, secure=False):
         context.set_alpn_protocols(["http/1.1"])
         server.socket = context.wrap_socket(server.socket, server_side=True)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    log(f"[WEB] listening on 127.0.0.1:{port}")
+    actual_port = server.server_address[1]
+    log(f"[WEB] listening on 127.0.0.1:{actual_port}")
+    return actual_port

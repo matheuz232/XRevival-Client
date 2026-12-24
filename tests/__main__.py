@@ -28,6 +28,7 @@ WITHOUT_TABLES = {
     "unified_host",
     "update",
     "web_ports",
+    "window_http",
     "welcome",
     "window_paths",
 }

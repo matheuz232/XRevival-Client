@@ -24,3 +24,10 @@ __pycache__/
 .vscode/
 .idea/
 Thumbs.db
+
+
+# XRevival portable package output and player-generated files
+/Data/
+/Runtime/
+/Components/*.dll
+/Components/*.json

@@ -102,6 +102,22 @@ def build_bootstrap(stage: Path, zig: str) -> None:
     run([zig, "cc", "-target", "x86_64-windows-gnu", "-municode", "-O2", "-s", "-Wl,-subsystem,windows", str(source), "-o", str(output)])
 
 
+def smoke_test(stage: Path) -> None:
+    """Verify the staged private runtime, imports, and prebuilt native library."""
+    python = stage / "Runtime" / "Python" / "python.exe"
+    code = (
+        "import os, paths; "
+        "assert paths.PORTABLE; "
+        "import capstone, cryptography, lz4, numpy, PIL, unicorn, zstandard, webview; "
+        "import launcher.player, launcher.host; "
+        "from launcher import build_client; "
+        "assert build_client.up_to_date(); "
+        "assert os.path.isfile(os.path.join(paths.ROOT, 'Runtime', 'WebView2', 'msedgewebview2.exe')); "
+        "print('portable runtime smoke test passed')"
+    )
+    subprocess.run([str(python), "-c", code], cwd=stage, check=True)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--webview-runtime", default=os.environ.get("WEBVIEW2_FIXED_RUNTIME_DIR"))
@@ -126,6 +142,7 @@ def main() -> None:
             include_webview2(stage, Path(args.webview_runtime).resolve())
             build_native(stage, zig)
             build_bootstrap(stage, zig)
+            smoke_test(stage)
             (stage / "README-PORTABLE.txt").write_text(
                 "XREVIVAL PORTABLE\\n\\n"
                 "1. Extract this entire folder. Do not run XRevival.exe from inside the ZIP.\\n"
@@ -141,8 +158,11 @@ def main() -> None:
             target = output / "XRevival-Portable.zip"
             with zipfile.ZipFile(target, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=7) as archive:
                 for path in sorted(stage.rglob("*")):
-                    if path.is_file():
-                        archive.write(path, path.relative_to(stage.parent))
+                    relative = path.relative_to(stage.parent)
+                    if path.is_dir():
+                        archive.writestr(str(relative).replace("\\", "/") + "/", b"")
+                    else:
+                        archive.write(path, relative)
             print(f"Created {target} ({target.stat().st_size:,} bytes)")
 
 

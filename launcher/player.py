@@ -4,6 +4,7 @@ FR_WINDOW_TEST=1 opens no window: it prints the address."""
 import atexit
 import functools
 import os
+import random
 import re
 import socket
 import threading
@@ -423,6 +424,19 @@ class Api:
             raise UserError("error.map")
         modes.store(mode, modes.closest(mode, arena))
         self.changed()
+
+    def do_random_map(self, d):
+        """Choose a random map compatible with the selected local game mode."""
+        from server import modes
+
+        mode, current = modes.chosen()
+        candidates = [arena for arena in modes.MAPS if modes.fits(mode, arena)]
+        if not candidates:
+            raise UserError("error.map")
+        alternatives = [arena for arena in candidates if arena != current]
+        selected = random.choice(alternatives or candidates)
+        self.do_map({"mode": mode, "map": selected})
+        return {"mode": mode, "map": selected}
 
     def do_play(self, d):
         from server import modes

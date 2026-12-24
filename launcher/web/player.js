@@ -254,9 +254,10 @@ function play(place) {
   );
   const card = (m) => h('button.card', { ...pressed(m.id === S.map), onclick: () => ask('map', { map: m.id }) }, photo(m.picture, 600), h('b', {}, m.name));
   const fitting = C.maps.filter((m) => m.modes.includes(S.mode));
+  const randomCard = h('button.card.random-map', { onclick: () => ask('random_map') }, h('span', {}, 'RANDOM'), h('b', {}, 'MAPA ALEATÓRIO'));
   const sideways = (e) => (e.currentTarget.scrollLeft += e.deltaY);
   const cards = $('.cards', place);
-  put(cards, [S.map, S.mode, online], () => !online && h('div.shelf', { 'data-scroll': 'maps', onwheel: sideways }, fitting.map(card)));
+  put(cards, [S.map, S.mode, online], () => !online && h('div.shelf', { 'data-scroll': 'maps', onwheel: sideways }, randomCard, fitting.map(card)));
   if (cards.listed !== S.mode + online) $('.card.on', cards)?.scrollIntoView({ inline: 'center', block: 'nearest' });
   cards.listed = S.mode + online;
   put($('.left', place), [S.mode, settings, off, V.servers, V.searching, V.online], () => {

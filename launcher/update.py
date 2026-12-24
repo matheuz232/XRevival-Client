@@ -89,7 +89,7 @@ def _allowed(name):
     for part in parts:
         # Windows silently aliases trailing dots/spaces and reserves device names,
         # even when an extension is present (for example CON.txt).
-        if part.endswith((" ", ".")) or re.fullmatch(r"(?i)(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\\..*)?", part):
+        if part.endswith((" ", ".")) or re.fullmatch(r"(?i)(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\..*)?:\\..*)?", part):
             return False
     return parts[0].casefold() not in OWN
 

@@ -413,4 +413,4 @@
   "settings.too_large": "The settings file is too large.",
   "settings.file_error": "The settings file could not be accessed: {why}",
   "settings.busy": "Close the game and server operations before importing settings."
-}\n
+}

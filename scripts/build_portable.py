@@ -68,13 +68,16 @@ def install_python(stage: Path) -> None:
     if not pth.is_file():
         raise RuntimeError(f"Missing embedded Python path file: {pth}")
     entries = [line.strip() for line in pth.read_text(encoding="utf-8").splitlines() if line.strip()]
-    for entry in ("Lib/site-packages", "../..", r"..\\..", "import site"):
+    for entry in ("Lib/site-packages", "import site"):
         if entry not in entries:
             entries.append(entry)
     pth.write_text("\n".join(entries) + "\n", encoding="utf-8")
 
     site_packages = runtime / "Lib" / "site-packages"
     site_packages.mkdir(parents=True, exist_ok=True)
+    # Embedded Python ignores PYTHONPATH. A .pth entry keeps imports working after
+    # the whole portable folder is moved to a different drive or directory.
+    (site_packages / "xrevival.pth").write_text("../../../..\n", encoding="utf-8")
     run(
         [
             sys.executable,

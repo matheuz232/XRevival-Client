@@ -32,7 +32,7 @@ jobs:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: ${{ github.ref_name }}
+      TAG: ${{ github.ref_type == 'branch' && 'v0.1.0' || github.ref_name }}
     steps:
       - name: Download exact tagged source archive
         shell: pwsh
@@ -65,33 +65,7 @@ jobs:
           $candidate = $release.builds | Where-Object { $_.architecture -eq "x64" } | Select-Object -First 1
           if (-not $candidate -or -not $candidate.url) { throw "Microsoft WebView2 x64 Fixed Version was not found." }
           $uri = [System.Uri]$candidate.url
-          if ($uri.Scheme -ne "https" -or $uri.DnsSafeHost -ne "msedge.sf.dl.delivery.mp.microsoft.com" -or $uri.AbsolutePath -notmatch '\.x64\.cab
-          $cab = Join-Path $env:RUNNER_TEMP "webview2.cab"
-          $destination = Join-Path $env:RUNNER_TEMP "webview2"
-          New-Item -ItemType Directory -Force -Path $destination | Out-Null
-          Invoke-WebRequest -Uri $uri.AbsoluteUri -OutFile $cab
-          & (Join-Path $env:WINDIR "System32/expand.exe") $cab "-F:*" $destination
-          if ($LASTEXITCODE -ne 0) { throw "WebView2 CAB extraction failed." }
-          $runtime = Get-ChildItem -Path $destination -Filter "msedgewebview2.exe" -File -Recurse | Select-Object -First 1
-          if (-not $runtime) { throw "WebView2 runtime executable is missing." }
-          $signature = Get-AuthenticodeSignature -FilePath $runtime.FullName
-          if ($signature.Status -ne "Valid" -or $signature.SignerCertificate.Subject -notmatch "Microsoft Corporation") { throw "WebView2 runtime signature is invalid." }
-          "WEBVIEW2_FIXED_RUNTIME_DIR=$($runtime.Directory.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-
-      - name: Install build dependencies
-        run: python -m pip install --disable-pip-version-check -r requirements.txt
-
-      - name: Build and verify portable package
-        env:
-          PYTHONPATH: .
-        run: python scripts/build_portable.py --output dist
-
-      - name: Upload portable package to the version draft
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = "Stop"
-          gh release upload $env:TAG dist/XRevival-Portable.zip --clobber
-) { throw "Unexpected WebView2 download origin." }
+          if ($uri.Scheme -ne "https" -or $uri.DnsSafeHost -ne "msedge.sf.dl.delivery.mp.microsoft.com" -or -not $uri.AbsolutePath.EndsWith(".x64.cab", [StringComparison]::OrdinalIgnoreCase)) { throw "Unexpected WebView2 download origin." }
           $cab = Join-Path $env:RUNNER_TEMP "webview2.cab"
           $destination = Join-Path $env:RUNNER_TEMP "webview2"
           New-Item -ItemType Directory -Force -Path $destination | Out-Null

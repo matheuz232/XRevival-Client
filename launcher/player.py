@@ -30,6 +30,8 @@ def mark_welcome_seen():
         value = {}
     if value.get("welcome_seen") is not True:
         paths.save_json(WELCOME_FILE, value | {"welcome_seen": True})
+
+
 THUMBNAILS = os.path.join(paths.ASSETS, "thumbnails")
 THUMBNAIL_LIMIT = 1 << 20
 LIMITS = dict(warmup=(0, 60), rivals=(0, 6), allies=(0, 5), level=(1, 3))

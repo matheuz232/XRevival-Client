@@ -309,10 +309,14 @@ def ask_folder(title, start):
 
     class BrowseInfo(ctypes.Structure):
         _fields_ = [
-            ("hwndOwner", wintypes.HWND), ("pidlRoot", ctypes.c_void_p),
-            ("pszDisplayName", wintypes.LPWSTR), ("lpszTitle", wintypes.LPCWSTR),
-            ("ulFlags", wintypes.UINT), ("lpfn", ctypes.c_void_p),
-            ("lParam", wintypes.LPARAM), ("iImage", ctypes.c_int),
+            ("hwndOwner", wintypes.HWND),
+            ("pidlRoot", ctypes.c_void_p),
+            ("pszDisplayName", wintypes.LPWSTR),
+            ("lpszTitle", wintypes.LPCWSTR),
+            ("ulFlags", wintypes.UINT),
+            ("lpfn", ctypes.c_void_p),
+            ("lParam", wintypes.LPARAM),
+            ("iImage", ctypes.c_int),
         ]
 
     send_message = ctypes.windll.user32.SendMessageW

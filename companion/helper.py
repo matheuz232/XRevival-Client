@@ -28,7 +28,9 @@ def log_line(*x):
 
 def launch(script, *a, log="helper_scripts.log", mode="a"):
     with open(paths.state(log), mode) as h:
-        subprocess.Popen([paths.python_executable(console=True), "-m", "companion." + script, *map(str, a)], cwd=paths.ROOT, stdout=h, stderr=h, creationflags=HIDDEN)
+        subprocess.Popen(
+            [paths.python_executable(console=True), "-m", "companion." + script, *map(str, a)], cwd=paths.ROOT, stdout=h, stderr=h, creationflags=HIDDEN
+        )
 
 
 class Helper:

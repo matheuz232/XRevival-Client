@@ -25,6 +25,8 @@ def python_executable(console=False):
     if console and os.path.basename(executable).lower() == "pythonw.exe":
         executable = os.path.join(os.path.dirname(executable), "python.exe")
     return executable
+
+
 GAME_SETTING = os.path.join(STATE, "game.json")
 ARCHIVE_INDEX = os.path.join("hunter", "sdf", "pc", "data", "sdf.sdftoc")
 

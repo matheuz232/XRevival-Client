@@ -55,8 +55,7 @@ def wait_for_web_ports(process, timeout=25):
                 pass
         if process.poll() is not None:
             raise RuntimeError(
-                f"Local server exited during startup ({process.returncode}). "
-                f"See {paths.state('server_errors.log')} and {paths.state('server.log')}."
+                f"Local server exited during startup ({process.returncode}). " f"See {paths.state('server_errors.log')} and {paths.state('server.log')}."
             )
         time.sleep(0.1)
     raise TimeoutError(f"Local server did not publish its web ports within {timeout}s.")

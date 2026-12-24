@@ -4,6 +4,7 @@ Run on a Windows x64 developer machine with CPython 3.13. The Fixed Version
 WebView2 Runtime is supplied through WEBVIEW2_FIXED_RUNTIME_DIR; player machines
 do not download or install Python packages or compiler tools.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -71,7 +72,20 @@ def install_python(stage: Path) -> None:
 
     site_packages = runtime / "Lib" / "site-packages"
     site_packages.mkdir(parents=True, exist_ok=True)
-    run([sys.executable, "-m", "pip", "install", "--disable-pip-version-check", "--only-binary=:all:", "-r", str(ROOT / "requirements.txt"), "--target", str(site_packages)])
+    run(
+        [
+            sys.executable,
+            "-m",
+            "pip",
+            "install",
+            "--disable-pip-version-check",
+            "--only-binary=:all:",
+            "-r",
+            str(ROOT / "requirements.txt"),
+            "--target",
+            str(site_packages),
+        ]
+    )
 
 
 def include_webview2(stage: Path, runtime_source: Path) -> None:

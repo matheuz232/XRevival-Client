@@ -20,7 +20,9 @@ from launcher.i18n import t
 
 HIDDEN = 0x08000000
 LAST_VERSION = "main_D6126914_"  # how version.txt begins
-REQUIREMENTS = dict(capstone="capstone", cryptography="cryptography", lz4="lz4", numpy="numpy", PIL="pillow", unicorn="unicorn", zstandard="zstandard", webview="pywebview")
+REQUIREMENTS = dict(
+    capstone="capstone", cryptography="cryptography", lz4="lz4", numpy="numpy", PIL="pillow", unicorn="unicorn", zstandard="zstandard", webview="pywebview"
+)
 WEB, MATCH, CLIENT = ((paths.state(x + "_cert.pem"), paths.state(x + "_key.pem")) for x in ("web", "server", "client"))
 CLIENT_PASSWORD = b"1234"  # written in the game, which only opens the key of its own side with it
 # our file, its place in the game folder, what is added to the name of the original

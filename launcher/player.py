@@ -47,6 +47,47 @@ def plain(value, most):
     return "".join(c for c in str(value) if c.isprintable()).strip()[:most]
 
 
+SETTINGS_EXPORT_FORMAT = "xrevival-player-settings"
+SETTINGS_EXPORT_VERSION = 1
+SETTINGS_EXPORT_LIMIT = 256 * 1024
+
+
+def export_settings(path):
+    """Export only portable Player preferences, never runtime secrets or game files."""
+    paths.save_json(
+        path,
+        {
+            "format": SETTINGS_EXPORT_FORMAT,
+            "version": SETTINGS_EXPORT_VERSION,
+            "settings": session.settings(),
+        },
+        indent=2,
+    )
+
+
+def import_settings(path):
+    """Read a bounded, versioned settings file and normalize it before applying."""
+    try:
+        with open(path, "rb") as stream:
+            content = stream.read(SETTINGS_EXPORT_LIMIT + 1)
+    except OSError as error:
+        raise UserError("settings.file_error", why=str(error))
+    if len(content) > SETTINGS_EXPORT_LIMIT:
+        raise UserError("settings.too_large")
+    try:
+        package = json.loads(content.decode("utf-8-sig"))
+    except (UnicodeError, ValueError):
+        raise UserError("settings.invalid")
+    if (
+        not isinstance(package, dict)
+        or package.get("format") != SETTINGS_EXPORT_FORMAT
+        or package.get("version") != SETTINGS_EXPORT_VERSION
+        or not isinstance(package.get("settings"), dict)
+    ):
+        raise UserError("settings.invalid")
+    return session.normalize_settings(package["settings"])
+
+
 def thumbnail(key):
     return os.path.join(THUMBNAILS, key + ".webp") if re.fullmatch(r"[A-Za-z0-9_]{1,80}", key) else None
 
@@ -210,6 +251,30 @@ class Api:
             self.restart()
 
         self._start(work)
+
+    def do_export_settings(self, d):
+        path = window.ask_file(t("settings.export_title"), paths.ROOT, save=True)
+        if not path:
+            return {}
+        try:
+            export_settings(path)
+        except OSError as error:
+            raise UserError("settings.file_error", why=str(error))
+        return {}
+
+    def do_import_settings(self, d):
+        if self.busy() or self.host_api.busy():
+            raise UserError("settings.busy")
+        path = window.ask_file(t("settings.import_title"), paths.ROOT)
+        if not path:
+            return {}
+        previous = session.settings()
+        session.save(import_settings(path))
+        if previous["updates"] != session.settings()["updates"]:
+            self.newer = None
+            self._look_for_update()
+        self.changed()
+        return {}
 
     # --- first-run welcome
     def do_dismiss_welcome(self, d):

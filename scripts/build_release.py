@@ -14,7 +14,18 @@ sys.path.insert(0, ROOT)
 from launcher import update  # noqa: E402
 
 FOLDERS = ("client/", "companion/", "gamefiles/", "launcher/", "server/")
-FILES = {"paths.py", "requirements.txt", "README.md", "LICENSE", "THIRD_PARTY.md", "LEGAL.md", "VERSION", "docs/PLAYING.md", "docs/HOSTING.md", "scripts/start.bat"}
+FILES = {
+    "paths.py",
+    "requirements.txt",
+    "README.md",
+    "LICENSE",
+    "THIRD_PARTY.md",
+    "LEGAL.md",
+    "VERSION",
+    "docs/PLAYING.md",
+    "docs/HOSTING.md",
+    "scripts/start.bat",
+}
 
 
 def git(*what):

@@ -3,6 +3,7 @@ FR_WINDOW_TEST=1 opens no window: it prints the address."""
 
 import atexit
 import functools
+import json
 import os
 import random
 import re

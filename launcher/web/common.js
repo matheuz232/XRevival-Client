@@ -1,5 +1,5 @@
 // What both windows share: talking to the program, building elements, texts and notices
-const KEY = location.hash.slice(1);
+export const KEY = location.hash.slice(1);
 history.replaceState(null, '', location.pathname);
 const TEXTS = await (await fetch('/strings.json')).json();
 document.documentElement.lang = TEXTS.language;

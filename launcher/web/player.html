@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Former Rebel</title>
+    <title>XRevival Client</title>
     <meta name="viewport" content="width=device-width" />
     <link rel="icon" href="icon.svg" />
     <link rel="stylesheet" href="style.css" />
@@ -17,6 +17,41 @@
       <main id="page"></main>
       <footer id="bottom"></footer>
     </div>
+    <dialog id="xrevival-welcome" class="xrevival-welcome" aria-labelledby="xrevival-welcome-title" aria-describedby="xrevival-welcome-description">
+      <div class="xrevival-welcome__window">
+        <header class="xrevival-welcome__header">
+          <span class="xrevival-welcome__eyebrow">PROJETO COMUNITÁRIO INDEPENDENTE</span>
+          <h1 id="xrevival-welcome-title">BEM-VINDO AO XREVIVAL</h1>
+          <p id="xrevival-welcome-description">Uma iniciativa da comunidade para preservar a possibilidade de jogar e hospedar partidas próprias de XDefiant.</p>
+        </header>
+        <section class="xrevival-welcome__body">
+          <div class="xrevival-welcome__section">
+            <h2>O QUE É O XREVIVAL?</h2>
+            <p>O XRevival é um projeto comunitário e independente que reúne ferramentas para preparar o jogo, escolher equipamentos e facções, iniciar partidas locais e conectar jogadores a servidores da comunidade.</p>
+            <p>O objetivo é concentrar a experiência de jogo e hospedagem em um único launcher portátil, sem exigir a instalação de ferramentas de desenvolvimento no computador do jogador.</p>
+          </div>
+          <div class="xrevival-welcome__section">
+            <h2>PROJETO-BASE E CRÉDITOS</h2>
+            <p>O desenvolvimento utiliza como ponto de partida o <strong>Former Rebel</strong>, projeto independente criado por <strong>Rucerdo</strong>.</p>
+            <p>Fonte original: <a href="https://github.com/Rucerdo/former-rebel" target="_blank" rel="noopener noreferrer">github.com/Rucerdo/former-rebel</a>.</p>
+            <p>A base utiliza CC BY-NC-SA 4.0; componentes de terceiros podem ter licenças próprias, incluindo GPL. Consulte os avisos de licença distribuídos com o projeto.</p>
+          </div>
+          <div class="xrevival-welcome__notice">
+            <strong>IMPORTANTE</strong>
+            <p>O XRevival não é afiliado, endossado ou apoiado pela Ubisoft. Cada jogador deve possuir e fornecer sua própria cópia legítima do jogo. O projeto não distribui arquivos, imagens, sons ou código proprietário de XDefiant.</p>
+          </div>
+        </section>
+        <footer class="xrevival-welcome__footer">
+          <div class="xrevival-welcome__credits">
+            <span><strong>Projeto:</strong> XRevival</span>
+            <span><strong>Projeto-base:</strong> Former Rebel</span>
+            <span><strong>Criador original:</strong> Rucerdo</span>
+            <a href="https://github.com/matheuz232/XRevival-Client" target="_blank" rel="noopener noreferrer">Código-fonte do XRevival</a>
+          </div>
+          <button id="xrevival-welcome-continue" class="primary" type="button">ENTRAR NO XREVIVAL</button>
+        </footer>
+      </div>
+    </dialog>
     <script type="module" src="player.js"></script>
   </body>
 </html>

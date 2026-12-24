@@ -16,13 +16,13 @@ const picture = (id) => (S.pictures ? map(id).picture : '');
 const modeName = (id = current().mode) => t('mode.' + id);
 const clock = (s) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.max(0, s) % 60).padStart(2, '0')}`;
 const pressed = (on) => ({ on, 'aria-pressed': String(on) });
-const set = (changes) => ask('settings', changes);
-const order = (name, data) => ask('order', { order: name, ...data });
+const set = (changes) => ask('host_settings', changes);
+const order = (name, data) => ask('host_order', { order: name, ...data });
 const players = () => S.live.players || [];
 
 ui.follow((state) => {
   const wasOpen = S?.open;
-  S = state;
+  S = state.host || state;
   ui.usePictures(S.pictures);
   if (!S.ready) V.page = 'prepare';
   else if (V.page === 'prepare') V.page = 'maps';
@@ -81,11 +81,11 @@ function drawBottom() {
     const onlyHere = a.listen === S.only_here;
     const open = async () => {
       const text = t('host.open_without_password_about');
-      if (onlyHere || a.password || (await question(t('host.open_without_password'), text, { yes: t('host.open_anyway') }))) ask('open');
+      if (onlyHere || a.password || (await question(t('host.open_without_password'), text, { yes: t('host.open_anyway') }))) ask('host_open');
     };
     const close = async () => {
       const n = players().length;
-      if (!n || (await question(t('host.close_server'), plural('host.close_about', n), { yes: t('host.close_server') }))) ask('close');
+      if (!n || (await question(t('host.close_server'), plural('host.close_about', n), { yes: t('host.close_server') }))) ask('host_close');
     };
     const who = `${onlyHere ? t('host.only_here') : a.listen}, ${t(a.password ? 'host.with_password' : 'host.without_password')}`;
     const bad = { style: { color: 'var(--bad)', 'white-space': 'normal' } };
@@ -341,7 +341,7 @@ function settings(place) {
       field(t('host.announce_on'), text('master', { placeholder: t('host.announce_hint') })),
       h('h3', { style: { 'margin-top': '10px' } }, t('host.master_here')),
       h('p', {}, t(S.master ? 'host.master_open' : 'host.master_about')),
-      h('button.secondary', { onclick: () => ask('master', { listen: masterAddress() }) }, t(S.master ? 'host.close_master' : 'host.open_master')),
+      h('button.secondary', { onclick: () => ask('host_master', { listen: masterAddress() }) }, t(S.master ? 'host.close_master' : 'host.open_master')),
     ),
   ]);
 }
@@ -350,7 +350,7 @@ function bans(place) {
   if (!place.children.length) place.append(h('section', { style: { display: 'grid' } }, h('div.p-bans')));
   const rows = Object.entries(S.bans);
   const row = ([ip, name]) =>
-    h('div.banned', {}, h('b', {}, name), h('span', {}, ip), h('button.secondary', { onclick: () => ask('pardon', { ip }) }, t('host.pardon')));
+    h('div.banned', {}, h('b', {}, name), h('span', {}, ip), h('button.secondary', { onclick: () => ask('host_pardon', { ip }) }, t('host.pardon')));
   put($('.p-bans', place), rows, () => [h('h1', {}, t('host.page.bans')), h('p', {}, t(rows.length ? 'host.bans_about' : 'host.no_bans')), ...rows.map(row)]);
 }
 
@@ -363,7 +363,7 @@ function prepare(place) {
     h(
       'div.buttons',
       {},
-      h('button.primary', { disabled: S.preparing, onclick: () => ask('prepare') }, t(S.preparing ? 'host.preparing' : 'host.prepare_button')),
+      h('button.primary', { disabled: S.preparing, onclick: () => ask('host_prepare') }, t(S.preparing ? 'host.preparing' : 'host.prepare_button')),
     ),
     h('p' + (S.error ? '.down' : ''), { role: 'status' }, S.text),
     h('div', { style: { width: '240px' } }, field(t('ui.language'), ui.languages())),

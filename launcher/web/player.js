@@ -3,8 +3,8 @@ import * as ui from './common.js';
 import { Viewer, freeMemory, thumbnail } from './viewer.js';
 const { $, ask, face, field, h, photo, put, segments, select, t, toast } = ui;
 
-const PAGES = ['play', 'armory', 'factions', 'profile', 'install'];
-const CHEVRONS = { play: 'home', armory: 'loadout', factions: 'factions', profile: 'profile', install: 'battlepass' };
+const PAGES = ['play', 'armory', 'factions', 'profile', 'install', 'host'];
+const CHEVRONS = { play: 'home', armory: 'loadout', factions: 'factions', profile: 'profile', install: 'battlepass', host: 'battlepass' };
 const SOCKETS = {
   UI_Optic: 'Optics',
   UI_Muzzle: 'Muzzle',
@@ -18,6 +18,21 @@ let S = null;
 let C = null;
 let viewer = null;
 const V = { page: 'install', cell: 0, tab: 'skins', slot: null, own: null, password: '', servers: null, searching: '', online: null, idle: 0 };
+const introDialog = $('#xrevival-welcome');
+const introContinue = $('#xrevival-welcome-continue');
+
+if (introDialog && introContinue) {
+  introDialog.addEventListener('cancel', (event) => event.preventDefault());
+  introContinue.addEventListener('click', async () => {
+    introContinue.disabled = true;
+    const answer = await ask('dismiss_welcome');
+    if (answer.error) {
+      introContinue.disabled = false;
+      return;
+    }
+    introDialog.close();
+  });
+}
 
 const faction = () => C.factions.find((f) => f.id === S.choice.faction);
 const loadout = () => S.loadouts.find((l) => l.number === S.choice.loadout) || S.loadouts[0];
@@ -37,6 +52,7 @@ function small(weapon, className = '') {
 
 ui.follow(async (state) => {
   S = state;
+  if (S.welcome_pending && introDialog && !introDialog.open) introDialog.showModal();
   if (S.looked && ui.usePictures(S.pictures)) {
     C = null; // which picture shows each thing depends on them
     V.avatars = null;
@@ -46,10 +62,10 @@ ui.follow(async (state) => {
     const answer = await ask('catalogue');
     if (!answer.missing && !answer.error) C ||= answer;
   }
-  if (!S.ready || S.task.busy || !C) {
+  if ((!S.ready || S.task.busy || !C) && V.page !== 'host') {
     V.page = 'install';
     V.enter = true;
-  } else if (V.enter ?? true) {
+  } else if (S.ready && !S.task.busy && C && (V.enter ?? true) && V.page !== 'host') {
     V.enter = false;
     V.page = S.task.error ? 'install' : 'play';
   }
@@ -113,18 +129,18 @@ function draw() {
     place.replaceChildren();
     dropViewer();
   }
-  ({ play, armory, factions, profile, install })[V.page](place);
+  ({ play, armory, factions, profile, install, host })[V.page](place);
 }
 
 function drawTop() {
   const { name, avatar } = S.settings;
-  const pages = PAGES.filter((page) => (C && S.ready) || page === 'install');
+  const pages = PAGES.filter((page) => (C && S.ready) || page === 'install' || page === 'host');
   put($('#top'), [V.page, !!C, S.ready, C && [name, avatar, faction().id], S.newer, S.task.busy], () => [
-    ui.brand('FORMER REBEL'),
+    ui.brand('XREVIVAL'),
     h(
       'nav',
       {},
-      pages.map((page) => h('button', { on: V.page === page, onclick: () => look({ page }) }, t('page.' + page))),
+      pages.map((page) => h('button', { on: V.page === page, onclick: () => look({ page }) }, page === 'host' ? 'HOSPEDAGEM' : t('page.' + page))),
     ),
     S.newer && !S.task.busy && h('button.newer', { onclick: update }, t('update.available', { version: S.newer.version })),
     C &&
@@ -160,6 +176,12 @@ function bottomTexts(addressMissing) {
 }
 
 function drawBottom() {
+  if (V.page === 'host') {
+    const bottom = $('#bottom');
+    bottom.replaceChildren();
+    delete bottom.shown;
+    return;
+  }
   const m = S.match;
   const addressMissing = V.online && !someoneElses();
   const shown = C && S.ready && !S.task.busy;
@@ -201,6 +223,18 @@ function drawBottom() {
       ),
     ];
   });
+}
+
+// ---------- hosting, embedded inside the player window
+function host(place) {
+  if (place.children.length) return;
+  place.append(
+    h('iframe.host-frame', {
+      title: 'XRevival server hosting',
+      src: '/host.html#' + encodeURIComponent(ui.KEY),
+      allow: 'clipboard-read; clipboard-write',
+    }),
+  );
 }
 
 // ---------- play

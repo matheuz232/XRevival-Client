@@ -1,6 +1,7 @@
 """The player's launcher: prepares the game, picks faction, loadout, weapons, skins and match, and opens the game. The page is web/player.html.  py -m launcher.player
 FR_WINDOW_TEST=1 opens no window: it prints the address."""
 
+import atexit
 import functools
 import os
 import re
@@ -12,6 +13,21 @@ from concurrent import futures
 import paths
 from launcher import assets, i18n, install, session, update, window
 from launcher.i18n import t
+
+WELCOME_FILE = paths.state("xrevival.json")
+
+
+def welcome_pending():
+    value = paths.load_json(WELCOME_FILE, {})
+    return not (isinstance(value, dict) and value.get("welcome_seen") is True)
+
+
+def mark_welcome_seen():
+    value = paths.load_json(WELCOME_FILE, {})
+    if not isinstance(value, dict):
+        value = {}
+    if value.get("welcome_seen") is not True:
+        paths.save_json(WELCOME_FILE, value | {"welcome_seen": True})
 from launcher.window import UserError
 
 THUMBNAILS = os.path.join(paths.ASSETS, "thumbnails")
@@ -44,8 +60,13 @@ class Api:
     changed = restart = staticmethod(lambda: None)
 
     def __init__(self):
+        from launcher.host import Api as HostApi
+
         self.assets = assets.Assets()
         self.session = session.Session(lambda: self.changed())
+        self.host_api = HostApi()
+        self.host_api.changed = lambda: self.changed()
+        atexit.register(self.host_api.shutdown)
         self.task = dict(busy=False, text="", error=False)
         self._steps = None
         self.leaving = ""  # what the page says while another process takes over
@@ -96,7 +117,7 @@ class Api:
     def _start(self, work):
         """work(tell) in the background, one at a time"""
         with self.lock:
-            if self.busy():
+            if self.busy() or self.host_api.busy():
                 raise UserError("install.wait")
             self.task.update(busy=True, text="", error=False)
 
@@ -173,7 +194,7 @@ class Api:
             raise UserError("update.no_answer")
         if self.session.process:
             raise UserError("update.close_game")
-        if window.address("host") or session.server_open():
+        if self.host_api.busy() or session.server_open():
             raise UserError("update.close_server")
 
         def work(tell):
@@ -187,6 +208,37 @@ class Api:
             self.restart()
 
         self._start(work)
+
+    # --- first-run welcome
+    def do_dismiss_welcome(self, d):
+        mark_welcome_seen()
+        self.changed()
+        return {}
+
+    # --- unified hosting API
+    def do_host_prepare(self, d):
+        return self.host_api.do_prepare(d)
+
+    def do_host_settings(self, d):
+        return self.host_api.do_settings(d)
+
+    def do_host_open(self, d):
+        return self.host_api.do_open(d)
+
+    def do_host_close(self, d):
+        return self.host_api.do_close(d)
+
+    def do_host_order(self, d):
+        return self.host_api.do_order(d)
+
+    def do_host_pardon(self, d):
+        return self.host_api.do_pardon(d)
+
+    def do_host_master(self, d):
+        return self.host_api.do_master(d)
+
+    def shutdown(self):
+        self.host_api.shutdown()
 
     # --- state
     def do_catalogue(self, d):
@@ -215,7 +267,27 @@ class Api:
             version=self.version,
             leaving=self.leaving,
             newer=self.newer and {k: self.newer[k] for k in ("version", "notes")},
+            welcome_pending=welcome_pending(),
         )
+        try:
+            r["host"] = self.host_api.state()
+        except Exception as error:
+            r["host"] = {
+                "language": i18n.language(),
+                "ready": False,
+                "missing": [],
+                "tables": False,
+                "preparing": False,
+                "open": False,
+                "opening": False,
+                "text": f"Host status unavailable: {type(error).__name__}: {error}",
+                "error": True,
+                "live": {},
+                "pictures": False,
+                "addresses": [],
+                "only_here": "127.0.0.2",
+                "master": False,
+            }
         if r["ready"]:
             from launcher import catalogue
             from server import attachments, modes
@@ -430,4 +502,8 @@ class Api:
 
 
 if __name__ == "__main__":
-    window.Window("player", Api()).open()
+    api = Api()
+    try:
+        window.Window("player", api).open()
+    finally:
+        api.shutdown()

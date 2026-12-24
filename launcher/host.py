@@ -46,6 +46,7 @@ class Api:
         self.quiet_until = 0
         self.text, self.error, self.preparing = "", False, False
         self.lock = threading.RLock()
+        self.stopping = False
         self._check()
         threading.Thread(target=self._watch, daemon=True).start()
 
@@ -269,7 +270,7 @@ class Api:
 
     def _watch(self):
         """once per second"""
-        while True:
+        while not self.stopping:
             if self.ready():
                 try:
                     self._look()
@@ -278,6 +279,27 @@ class Api:
                 except Exception as e:
                     print("watching:", repr(e), flush=True)
             time.sleep(1)
+
+    def shutdown(self):
+        """Stop host and master workers when the unified launcher closes."""
+        self.stopping = True
+        try:
+            if self.link:
+                try:
+                    self._ask("close")
+                except Exception:
+                    pass
+                self._drop()
+            if running(self.master):
+                self.master.terminate()
+                try:
+                    self.master.wait(5)
+                except subprocess.TimeoutExpired:
+                    self.master.kill()
+            if running(self.process):
+                run_game.stop(self.process)
+        finally:
+            self._drop()
 
     # --- master server on this computer
     def do_master(self, d):

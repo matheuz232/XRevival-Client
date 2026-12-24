@@ -396,7 +396,7 @@ def ask_file(title, start, save=False):
         ]
 
     filename = ctypes.create_unicode_buffer(32768)
-    file_filter = "XRevival settings (*.json)\\0*.json\\0All files (*.*)\\0*.*\\0\\0"
+    file_filter = "XRevival settings (*.json)\0*.json\0All files (*.*)\0*.*\0\0"
     flags = 0x00080000 | 0x00000800 | 0x00000008  # explorer, path must exist, do not change directory
     flags |= 0x00000002 if save else 0x00001000  # overwrite prompt / file must exist
     info = OpenFileName()

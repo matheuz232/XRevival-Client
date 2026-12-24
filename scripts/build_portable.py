@@ -20,6 +20,9 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+# Script execution puts scripts/ at sys.path[0]; always resolve imports from the checkout.
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 SOURCE_FOLDERS = ("client", "companion", "gamefiles", "launcher", "server", "docs")
 ROOT_FILES = ("paths.py", "requirements.txt", "README.md", "LICENSE", "LEGAL.md", "THIRD_PARTY.md", "SECURITY.md")
 PYTHON_VERSION = ".".join(map(str, sys.version_info[:3]))

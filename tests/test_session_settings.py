@@ -52,7 +52,7 @@ def test_save_persists_only_normalized_values():
     with tempfile.TemporaryDirectory() as folder:
         path = folder + "/settings.json"
         with patch.object(session, "SETTINGS_FILE", path):
-            session.save({"name": "  Matheus\\n", "warmup": 20, "servers": ["a", "a", None], "updates": False})
+            session.save({"name": "  Matheus\n", "warmup": 20, "servers": ["a", "a", None], "updates": False})
             with open(path, encoding="utf-8") as stream:
                 saved = json.load(stream)
         assert saved["name"] == "Matheus"

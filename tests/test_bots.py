@@ -32,6 +32,7 @@ for k, m in MP.items():
     op = []
     worst = 0
     changes = 0
+    moving_while_firing = 0
 
     def send(o, b, q):
         op.append(o)

@@ -59,7 +59,7 @@ def main() -> None:
                         "-municode",
                         "-O2",
                         "-s",
-                        "-Wl,-subsystem,windows",
+                        "-mwindows",
                         str(source),
                         "-o",
                         str(bootstrap),

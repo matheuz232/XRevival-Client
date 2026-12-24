@@ -105,6 +105,7 @@ with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as kep
     for name in ("../out.py", "state/launcher.json", "Data/x", "c:/x", "sub/../../x", "a\\b", "CON", "nul.txt", "file. ", "bad\\x01name"):
         assert not update._allowed(name), name
         if "\\" not in name:
+    assert not update._allowed("bad" + chr(1) + "name")
             fails("update.damaged", update.unpack, packed("1.1.0", {name: ""}), "1.1.0")
 
     # --- placing it

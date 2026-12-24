@@ -213,7 +213,7 @@ export function question(title, text, { yes = t('ui.accept'), write } = {}) {
 export function brand(text) {
   const e = h('div.brand');
   e.innerHTML =
-    '<svg viewBox="0 0 64 64" aria-hidden="true"><path fill="var(--accent)" d="M32 2 62 32 32 62 2 32z"/><path fill="#0b0d12" d="m32 15 16 16v11L32 26 16 42V31zM32 33l9 9-9 9-9-9z"/></svg>';
+    '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="12" fill="#0b0d12"/><path fill="#ffd000" d="M8 9h12l13 18L47 9h12L39 32l20 23H46L32 39 20 55H8l18-23z"/><path fill="#ffd000" d="M4 4h13L4 17zM4 60h13L4 47z"/></svg>';
   e.append(text);
   return e;
 }

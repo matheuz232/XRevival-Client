@@ -82,13 +82,7 @@ def normalize_settings(value):
 
     servers = source.get("servers")
     if isinstance(servers, list):
-        result["servers"] = list(
-            dict.fromkeys(
-                cleaned
-                for item in servers
-                if (cleaned := _clean_text(item, 200, "")) and cleaned
-            )
-        )[:10]
+        result["servers"] = list(dict.fromkeys(cleaned for item in servers if (cleaned := _clean_text(item, 200, "")) and cleaned))[:10]
 
     for key in ("updates", "pictures"):
         if isinstance(source.get(key), bool):

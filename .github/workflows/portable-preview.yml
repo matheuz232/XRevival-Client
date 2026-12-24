@@ -24,8 +24,29 @@ jobs:
   package:
     runs-on: windows-latest
     steps:
-      - name: Check out XRevival
-        uses: actions/checkout@v4
+      - name: Download exact source archive
+        shell: pwsh
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_WORKSPACE: ${{ github.workspace }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $archive = Join-Path $env:RUNNER_TEMP "xrevival-source.zip"
+          $extract = Join-Path $env:RUNNER_TEMP "xrevival-source"
+          $url = "https://codeload.github.com/$($env:GITHUB_REPOSITORY)/zip/$($env:SOURCE_SHA)"
+          Invoke-WebRequest -Uri $url -OutFile $archive
+          Expand-Archive -LiteralPath $archive -DestinationPath $extract -Force
+          $roots = @(Get-ChildItem -LiteralPath $extract -Directory -Force)
+          if ($roots.Count -ne 1) {
+            throw "Expected one repository folder in the commit archive; found $($roots.Count)."
+          }
+          Get-ChildItem -LiteralPath $roots[0].FullName -Force |
+            Copy-Item -Destination $env:GITHUB_WORKSPACE -Recurse -Force
+          git init
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git add -A
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Set up CPython 3.13 x64
         uses: actions/setup-python@v5

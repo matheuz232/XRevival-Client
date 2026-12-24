@@ -37,7 +37,7 @@ jobs:
           if (
             $uri.Scheme -ne "https" -or
             $uri.DnsSafeHost -ne "msedge.sf.dl.delivery.mp.microsoft.com" -or
-            $uri.AbsolutePath -notmatch "\.cab$"
+            $uri.AbsolutePath -notmatch '\.cab$'
           ) {
             throw "Use an HTTPS x64 CAB URL hosted on Microsoft's official WebView2 CDN."
           }
@@ -47,7 +47,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path $destination | Out-Null
           Invoke-WebRequest -Uri $uri.AbsoluteUri -OutFile $cab
 
-          $expand = Join-Path $env:WINDIR "System32\expand.exe"
+          $expand = Join-Path $env:WINDIR ("System32" + [IO.Path]::DirectorySeparatorChar + "expand.exe")
           & $expand $cab "-F:*" $destination
           if ($LASTEXITCODE -ne 0) {
             throw "Failed to extract the WebView2 Fixed Version CAB (expand.exe exit code $LASTEXITCODE)."

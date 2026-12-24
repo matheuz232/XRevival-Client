@@ -61,6 +61,59 @@ def run(command: list[str], **kwargs) -> None:
     subprocess.run(command, cwd=ROOT, check=True, **kwargs)
 
 
+def write_package_manifest(stage: Path) -> None:
+    """Record hashes for every packaged file except the manifest itself."""
+    files = {
+        path.relative_to(stage).as_posix(): sha256(path)
+        for path in sorted(stage.rglob("*"))
+        if path.is_file() and path.name != "portable-manifest.json"
+    }
+    manifest = {"format_version": 1, "architecture": "x86_64", "files": files}
+    (stage / "portable-manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def verify_archive(archive_path: Path) -> None:
+    """Re-open the final ZIP and verify its layout, required runtimes, and file hashes."""
+    prefix = "XRevival-Portable/"
+    required = (
+        "XRevival.exe",
+        "xrevival.portable",
+        "Runtime/Python/python.exe",
+        "Runtime/Python/pythonw.exe",
+        "Runtime/WebView2/msedgewebview2.exe",
+        "Components/upc_r2_loader64.dll",
+        "Components/client-manifest.json",
+        "portable-manifest.json",
+    )
+    try:
+        with zipfile.ZipFile(archive_path) as archive:
+            names = archive.namelist()
+            if len(names) != len(set(names)) or archive.testzip() is not None:
+                raise RuntimeError("Portable ZIP contains duplicate or corrupt entries.")
+            if any("\\" in name or name.startswith("/") or ".." in name.split("/") for name in names):
+                raise RuntimeError("Portable ZIP contains an unsafe entry path.")
+            files = {name for name in names if not name.endswith("/")}
+            if any(prefix + name not in files for name in required):
+                raise RuntimeError("Portable ZIP is missing a required launcher or runtime component.")
+            if any(not name.startswith(prefix) for name in names):
+                raise RuntimeError("Portable ZIP must contain exactly one XRevival-Portable root folder.")
+            manifest = json.loads(archive.read(prefix + "portable-manifest.json"))
+            if not isinstance(manifest, dict):
+                raise RuntimeError("Portable package manifest has an unsupported format.")
+            listed = manifest.get("files")
+            if manifest.get("format_version") != 1 or manifest.get("architecture") != "x86_64" or not isinstance(listed, dict):
+                raise RuntimeError("Portable package manifest has an unsupported format.")
+            actual = {name[len(prefix):] for name in files if name != prefix + "portable-manifest.json"}
+            if set(listed) != actual:
+                raise RuntimeError("Portable package manifest does not match the ZIP contents.")
+            for name, digest in listed.items():
+                if not isinstance(name, str) or not isinstance(digest, str) or len(digest) != 64 or any(ch not in "0123456789abcdef" for ch in digest):
+                    raise RuntimeError("Portable package manifest contains an invalid file record.")
+                if hashlib.sha256(archive.read(prefix + name)).hexdigest() != digest:
+                    raise RuntimeError(f"Portable package integrity check failed: {name}")
+    except (OSError, KeyError, ValueError, zipfile.BadZipFile) as error:
+        raise RuntimeError(f"Could not verify portable ZIP: {error}") from error
+
 def copy_source(stage: Path) -> None:
     for name in SOURCE_FOLDERS:
         shutil.copytree(ROOT / name, stage / name, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo"))
@@ -217,6 +270,7 @@ def main() -> None:
                 "Project base: Former Rebel by Rucerdo — https://github.com/Rucerdo/former-rebel\n",
                 encoding="utf-8",
             )
+            write_package_manifest(stage)
             target = output / "XRevival-Portable.zip"
             packaged_files = [path for path in sorted(stage.rglob("*")) if path.is_file()]
             uncompressed_size = sum(path.stat().st_size for path in packaged_files)
@@ -231,7 +285,8 @@ def main() -> None:
                         archive.writestr(str(relative).replace("\\", "/") + "/", b"")
                     else:
                         archive.write(path, relative)
-            print(f"Created {target} ({target.stat().st_size:,} bytes)", flush=True)
+            verify_archive(target)
+            print(f"Created and verified {target} ({target.stat().st_size:,} bytes)", flush=True)
 
 
 if __name__ == "__main__":

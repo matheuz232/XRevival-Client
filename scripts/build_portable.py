@@ -39,9 +39,7 @@ def verify_gui_pe(path: Path) -> None:
     optional_header = pe_offset + 24
     subsystem = struct.unpack_from("<H", data, optional_header + 68)[0]
     if subsystem != 2:
-        raise RuntimeError(
-            f"{path.name} uses PE subsystem {subsystem}; Windows GUI subsystem 2 is required."
-        )
+        raise RuntimeError(f"{path.name} uses PE subsystem {subsystem}; Windows GUI subsystem 2 is required.")
 
 
 def sha256(path: Path) -> str:

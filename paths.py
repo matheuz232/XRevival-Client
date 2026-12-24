@@ -75,7 +75,10 @@ def save_json(path, value, **options):
 def game():
     """The game folder chosen in the launcher (or in FR_GAME)."""
     saved = load_json(GAME_SETTING, {})
-    return os.path.normpath(saved.get("folder") or os.environ.get("FR_GAME") or os.path.join(ROOT, "..", "game"))
+    folder = saved.get("folder") if isinstance(saved, dict) else None
+    if not isinstance(folder, str) or not folder.strip():
+        folder = os.environ.get("FR_GAME") or os.path.join(ROOT, "..", "game")
+    return os.path.normpath(folder)
 
 
 def program(folder=None):

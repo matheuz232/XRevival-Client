@@ -58,6 +58,15 @@ def inside(base, route):
         return None
 
 
+def content_length(value):
+    """A bounded HTTP request must never let malformed headers escape the handler."""
+    try:
+        size = int(value)
+    except (TypeError, ValueError):
+        return None
+    return size if size >= 0 else None
+
+
 def _handler(window):
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
@@ -140,11 +149,17 @@ def _handler(window):
                     window.last_seen = time.time()
 
         def do_POST(self):
-            size = int(self.headers.get("Content-Length") or 0)
+            size = content_length(self.headers.get("Content-Length"))
             known = secrets.compare_digest(self.headers.get("X-Key", "").encode(), window.key.encode())
-            if not self.from_here() or not known or not 0 <= size < UPLOAD_LIMIT:
+            if not self.from_here() or not known:
                 self.close_connection = True
                 return self.json({}, 403)
+            if size is None:
+                self.close_connection = True
+                return self.json({"error": "Invalid Content-Length."}, 400)
+            if size > UPLOAD_LIMIT:
+                self.close_connection = True
+                return self.json({"error": "Request body is too large."}, 413)
             body = self.rfile.read(size)
             url = urllib.parse.urlsplit(self.path)
             name = url.path.strip("/")

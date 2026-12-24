@@ -84,3 +84,23 @@ def test_load_json_handles_invalid_utf8():
         with open(target, "wb") as stream:
             stream.write(b"\xff\xfe")
         assert paths.load_json(target, {"fallback": True}) == {"fallback": True}
+
+
+def test_game_folder_settings_recover_from_valid_but_malformed_json():
+    with tempfile.TemporaryDirectory() as folder:
+        setting = os.path.join(folder, "game.json")
+        with patch.object(paths, "GAME_SETTING", setting), patch.dict(os.environ, {"FR_GAME": os.path.join(folder, "fallback")}):
+            for value in ([1, 2], {"folder": 42}, {"folder": ""}, {"folder": None}):
+                with open(setting, "w", encoding="utf-8") as stream:
+                    json.dump(value, stream)
+                assert paths.game() == os.path.normpath(os.path.join(folder, "fallback"))
+
+
+def test_game_folder_settings_accept_valid_path():
+    with tempfile.TemporaryDirectory() as folder:
+        setting = os.path.join(folder, "game.json")
+        selected = os.path.join(folder, "My Game")
+        with patch.object(paths, "GAME_SETTING", setting), patch.dict(os.environ, {}, clear=False):
+            with open(setting, "w", encoding="utf-8") as stream:
+                json.dump({"folder": selected}, stream)
+            assert paths.game() == os.path.normpath(selected)

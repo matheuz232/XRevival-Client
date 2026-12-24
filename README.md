@@ -1,5 +1,9 @@
 # XRevival Client
 
+<p align="center">
+  <img src="launcher/web/xrevival-logo.webp" alt="XRevival" width="720" />
+</p>
+
 XRevival is an independent community project that brings the Former Rebel server and launcher capabilities together into one portable Windows client for people who already possess a legitimate copy of XDefiant.
 
 > **Unofficial community project.** XRevival is not affiliated with, endorsed by, or supported by Ubisoft or the original game's developers. This repository does not include or redistribute XDefiant game files, game assets, accounts, or proprietary code. Each player must supply their own lawful game copy.

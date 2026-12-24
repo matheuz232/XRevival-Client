@@ -1682,6 +1682,9 @@ body.asleep::after {
 .xrevival-welcome__header p { max-width: 680px; margin-top: 14px; color: #c1cad8; font-size: 16px; line-height: 1.55; }
 .xrevival-welcome__body { display: grid; gap: 22px; min-height: 0; overflow: auto; padding: 26px 42px; }
 .xrevival-welcome__section { display: grid; gap: 9px; }
+.xrevival-welcome__brand { display: grid; place-items: center; width: 100%; margin: 0 auto 10px; }
+.xrevival-welcome__brand img { display: block; width: min(100%, 560px); height: auto; max-height: 180px; object-fit: contain; opacity: 1; }
+.xrevival-welcome__brand + h2 { text-align: center; }
 .xrevival-welcome__section h2 { color: var(--accent); font-size: 14px; letter-spacing: 0.1em; }
 .xrevival-welcome__section p,
 .xrevival-welcome__notice p { color: #c0c9d7; font-size: 14px; line-height: 1.65; }
@@ -1706,6 +1709,7 @@ body.asleep::after {
   .xrevival-welcome__window { max-height: calc(100vh - 20px); }
   .xrevival-welcome__header { padding: 24px 22px 20px; }
   .xrevival-welcome__body { gap: 17px; padding: 20px 22px; }
+  .xrevival-welcome__brand img { max-height: 120px; }
   .xrevival-welcome__footer { grid-template-columns: 1fr; padding: 16px 22px; }
   .xrevival-welcome__footer .primary { width: 100%; text-align: center; }
 }

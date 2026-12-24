@@ -19,14 +19,14 @@ ARGUMENTS = """
 
 def console_python():
     """pythonw has no output to write to"""
-    return sys.executable.replace("pythonw", "python")
+    return paths.python_executable(console=True)
 
 
 def module(name, *arguments, log, env=None):
     """py -m NAME in the background, with everything it says in state/LOG"""
     with open(paths.state(log), "w") as f:
         return subprocess.Popen(
-            [console_python(), "-u", "-m", name, *map(str, arguments)],
+            [paths.python_executable(console=True), "-u", "-m", name, *map(str, arguments)],
             cwd=paths.ROOT,
             stdout=f,
             stderr=f,

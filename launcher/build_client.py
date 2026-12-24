@@ -15,8 +15,11 @@ import paths
 from launcher.i18n import t
 
 HIDDEN = 0x08000000
-SOURCE, EXPORTS, DLL = (os.path.join(paths.CLIENT, x) for x in ("local_client.cpp", "upc_r2_loader64.def", "upc_r2_loader64.dll"))
+SOURCE, EXPORTS = (os.path.join(paths.CLIENT, x) for x in ("local_client.cpp", "upc_r2_loader64.def"))
+DEV_DLL = os.path.join(paths.CLIENT, "upc_r2_loader64.dll")
+DLL = os.path.join(paths.ROOT, "Components", "upc_r2_loader64.dll") if paths.PORTABLE else DEV_DLL
 STAMP = DLL + ".stamp"
+PORTABLE_MANIFEST = os.path.join(paths.ROOT, "Components", "client-manifest.json")
 ZIG = "ziglang==0.17.1"
 # parts of the compiler that are not for Windows
 SPARE = re.compile(
@@ -35,6 +38,16 @@ def _fingerprint():
 
 
 def up_to_date():
+    if paths.PORTABLE:
+        manifest = paths.load_json(PORTABLE_MANIFEST, {})
+        try:
+            with open(DLL, "rb") as stream:
+                digest = hashlib.sha256(stream.read()).hexdigest()
+            with open(SOURCE, "rb") as stream:
+                source_digest = hashlib.sha256(stream.read()).hexdigest()
+            return digest == manifest.get("dll_sha256") and source_digest == manifest.get("source_sha256")
+        except OSError:
+            return False
     try:
         with open(STAMP) as f:
             return f.read() == _fingerprint()
@@ -68,7 +81,11 @@ def _download(folder):
 
 
 def build(tell=lambda text: None, zig=None):
-    """zig = path of a zig.exe already available"""
+    """Build in developer mode; portable mode only validates its prebuilt DLL."""
+    if paths.PORTABLE:
+        if up_to_date():
+            return DLL
+        raise RuntimeError("The portable package is missing a valid prebuilt client DLL. Re-download or repair XRevival.")
     if up_to_date():
         return DLL
     folder = tempfile.mkdtemp(prefix="former_rebel_")

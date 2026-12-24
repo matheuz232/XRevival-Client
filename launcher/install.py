@@ -117,6 +117,8 @@ def install_components(tell):
     wanted = missing()
     if not wanted:
         return
+    if paths.PORTABLE:
+        raise Failure("Portable package is incomplete; bundled modules are missing: " + ", ".join(wanted))
     tell(t("install.components", names=", ".join(wanted)))
     with open(os.path.join(paths.ROOT, "requirements.txt")) as f:
         tested = [line.strip() for line in f if line.split("==")[0] in wanted]  # with the version this project was tested with
@@ -285,7 +287,7 @@ def tables_ok():
 
 def _run(module, program, tell):
     """a module of the project in a process of its own, which receives the parts of the program through its input. What it prints as "40%" is its progress"""
-    command = [sys.executable.replace("pythonw", "python"), "-m", module]
+    command = [paths.python_executable(console=True), "-m", module]
     with tempfile.TemporaryFile() as errors:
         p = subprocess.Popen(command, cwd=paths.ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=errors, creationflags=HIDDEN)
         try:

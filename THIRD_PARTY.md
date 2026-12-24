@@ -16,6 +16,10 @@
 >
 > THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+## Portable window runtime
+
+**pywebview** (BSD-3-Clause) hosts the launcher UI inside the application window. The portable build uses the Microsoft WebView2 Fixed Version Runtime from the application folder. **pythonnet** is a dependency of the Windows WebView2 backend and retains its own MIT licence and notices; its distribution metadata and licence files are included in the portable runtime.
+
 ## Downloaded by the installer
 
 From PyPI, each under its own licence: capstone, cryptography, lz4, numpy, pillow, unicorn, zstandard, and the Zig compiler (`ziglang`), which is erased after building the library.

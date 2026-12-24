@@ -10,6 +10,7 @@ import sys
 
 if __name__ == "__main__":
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import paths
 from gamefiles import image, memory
 
 DECOMPRESS = 0x3EEB430
@@ -62,7 +63,7 @@ class Decompressor:
 
     def start(self):
         self.process = subprocess.Popen(
-            [sys.executable, os.path.abspath(__file__)],
+            [paths.python_executable(console=True), os.path.abspath(__file__)],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,

@@ -34,8 +34,8 @@ PARAMETERS = {
     "us-sdkClientUrlsPlaceholders": {"env": "prod", "spaceId": SPACE},
     "us-sdkClientUrls": {
         **{k + "Url": SERVICES for k in ("backend", "gateway", "auth", "users", "profiles", "spaces", "applications", "entities")},
-        "telemetryUrl": "http://127.0.0.1:8080",  # replaced after the OS allocates the HTTP listener
-        "websocketUrl": f"wss://{NAMES['web']}",  # port 443 is redirected by the native client
+        "telemetryUrl": "http://127.0.0.1:8080",
+        "websocketUrl": f"wss://{NAMES['web']}:9443",
     },
     "us-sdkClientHttpConfig": {"timeoutMs": 30000, "maxRetries": 3},
     "us-sdkClientFeaturesSwitches": {
@@ -112,18 +112,6 @@ PARAMETERS = {
     "battlecat-microServiceKillSwitches": {},
 }
 WITH_FIELDS = {"battlecat-keelSettings"}  # read by the game as group -> "fields" -> value (0x14029e9d6); without it everything stays at its default
-
-
-def configure_local_ports(http_port, https_port):
-    """Set the loopback HTTP endpoint and remember the OS-selected TLS redirect port."""
-    http_port, https_port = int(http_port), int(https_port)
-    if not (1 <= http_port <= 65535 and 1 <= https_port <= 65535):
-        raise ValueError("invalid local web-service port")
-    urls = PARAMETERS["us-sdkClientUrls"]
-    urls["telemetryUrl"] = f"http://127.0.0.1:{http_port}"
-    # The game still requests the retired HTTPS hostname on port 443. The native
-    # client redirects that connection to FR_HTTPS_PORT on loopback.
-    urls["websocketUrl"] = f"wss://{NAMES['web']}"
 
 
 def player_name():
@@ -239,6 +227,4 @@ def serve(port, log, secure=False):
         context.set_alpn_protocols(["http/1.1"])
         server.socket = context.wrap_socket(server.socket, server_side=True)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    actual_port = server.server_address[1]
-    log(f"[WEB] listening on 127.0.0.1:{actual_port}")
-    return actual_port
+    log(f"[WEB] listening on 127.0.0.1:{port}")

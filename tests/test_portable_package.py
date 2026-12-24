@@ -6,7 +6,6 @@ from pathlib import Path
 
 from scripts import build_portable
 
-
 REQUIRED = (
     "XRevival.exe",
     "xrevival.portable",

@@ -403,5 +403,14 @@
   "admin.unknown_map": "Unbekannter Modus oder unbekannte Karte.",
   "admin.not_playing": "Die Partie läuft nicht.",
   "admin.unknown": "Unbekannte Anfrage.",
-  "admin.range": "Dieser Wert liegt außerhalb der Grenzen."
+  "admin.range": "Dieser Wert liegt außerhalb der Grenzen.",
+  "settings.export_title": "XRevival-Einstellungen exportieren",
+  "settings.import_title": "XRevival-Einstellungen importieren",
+  "settings.export_button": "Einstellungen exportieren",
+  "settings.import_button": "Einstellungen importieren",
+  "settings.import_confirm": "Die aktuellen Player-Einstellungen werden ersetzt. Spieldateien, Hosting-Konfiguration und Laufzeitkomponenten bleiben unverändert.",
+  "settings.invalid": "Dies ist keine unterstützte XRevival-Einstellungsdatei.",
+  "settings.too_large": "Die Einstellungsdatei ist zu groß.",
+  "settings.file_error": "Auf die Einstellungsdatei konnte nicht zugegriffen werden: {why}",
+  "settings.busy": "Schließe das Spiel und Servervorgänge, bevor du Einstellungen importierst."
 }

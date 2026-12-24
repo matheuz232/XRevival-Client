@@ -272,6 +272,7 @@ class Api:
             return {}
         previous = session.settings()
         session.save(import_settings(path))
+        player_profile.rename(session.settings()["name"])
         if previous["updates"] != session.settings()["updates"]:
             self.newer = None
             self._look_for_update()

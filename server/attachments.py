@@ -2,7 +2,6 @@
 What the player chose is in choice.json: "fittings": {weapon: {slot: attachment}}; without it, those of the official loadout."""
 
 import json
-import os
 
 import paths
 from server import cosmetics, loadouts, profiles, tables, weapons

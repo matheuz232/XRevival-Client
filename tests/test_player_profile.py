@@ -1,6 +1,5 @@
 """The launcher creates and reuses a stable local player profile on first run."""
 
-import json
 import os
 import tempfile
 from unittest.mock import patch

@@ -1,7 +1,6 @@
 """Modes and maps that can be played. Zones (outline and height) and spawn points: original ones of the game (data/maps.json).
 The chosen mode is saved in state/mode.json; FR_MODE and FR_MAP win over it. Live change: order "mode MODE MAP"."""
 
-import json
 import os
 import random
 

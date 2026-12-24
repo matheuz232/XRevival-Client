@@ -527,11 +527,12 @@ class Bot:
                 self.ability(t)
         if self.air and self.route:
             self.advance(dt)  # it finishes the jump before anything else
-        elif self.seen and self.step and t < self.step[1]:
-            self.advance(dt, self.step[0])  # between bursts it moves
-        elif self.seen:  # stops, faces it and, after the reaction time, shoots
+        elif self.seen:  # strafes along a validated nav-mesh point while keeping aim on the target
             password, me, give = self.aim_at
-            self.walks = False
+            if self.step and t < self.step[1]:
+                self.advance(dt, self.step[0])
+            else:
+                self.walks = False
             self.heading = math.atan2(me[0] - self.pos[0], me[2] - self.pos[2])
             if self.g.grenade and t > self.bomb and t - self.seen > 0.8 and 8 < math.dist(me, self.pos) < 20:
                 self.bomb = t + random.uniform(25, 50)

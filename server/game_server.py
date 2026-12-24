@@ -175,7 +175,7 @@ def ultra_script():
 
 
 HEAD = varint(0x2FC88BF3E) + varint(0x84B8EF74504F4CAB)  # area of the body that comes with the impact (torso = ...0312743AFF)
-RESPAWNS = float(os.environ.get("FR_RESPAWN", "5"))  # least seconds dead; afterwards F brings you back (0 = only with F)
+RESPAWNS = float(os.environ.get("FR_RESPAWN", "2"))  # short minimum death time; F respawns at the first allowed moment (0 = only with F)
 TERM = float(os.environ.get("FR_TERM", "60"))  # if F is not pressed, back on their own after this many seconds (leaves time to choose in the menus)
 AMMO = float(os.environ.get("FR_AMMO", "0.7"))  # seconds between giving a weapon and setting its ammo
 REGENERATES = float(os.environ.get("FR_REGENERATE", "5"))  # seconds without damage before healing starts (0 = never)

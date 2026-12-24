@@ -17,3 +17,8 @@ The target release is a folder-based portable package: extract `XRevival-Portabl
 Former Rebel is distributed under **CC BY-NC-SA 4.0**. Its `THIRD_PARTY.md` identifies specific files under **GNU GPL v2 or later**, plus other third-party components. These terms must be preserved. Because CC BY-NC-SA has a non-commercial restriction, this combined project must **not** be described as OSI-approved Open Source while it includes those components. A different license or commercial use requires separate permission. See `LICENSE`, `THIRD_PARTY.md`, and `LEGAL.md`.
 
 Generated folders containing data or assets extracted from a player's own copy, local keys, profiles, logs, and caches are not committed. Never submit game files, extracted proprietary assets, certificates, private keys, or personal state directories.
+
+
+## Current implementation branch
+
+The active integration work is in `xrevival/integrate-former-rebel`. It includes the imported base, the initial Steam/8080 port correction, portable runtime scaffolding, and the first unified hosting/welcome implementation. This work is not yet a tested release and no ready-to-download portable ZIP is published.

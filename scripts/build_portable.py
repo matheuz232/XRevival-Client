@@ -126,6 +126,16 @@ def main() -> None:
             include_webview2(stage, Path(args.webview_runtime).resolve())
             build_native(stage, zig)
             build_bootstrap(stage, zig)
+            (stage / "README-PORTABLE.txt").write_text(
+                "XREVIVAL PORTABLE\\n\\n"
+                "1. Extract this entire folder. Do not run XRevival.exe from inside the ZIP.\\n"
+                "2. Open XRevival.exe. No Python, pip, compiler, Node.js, Git, or external browser is required.\\n"
+                "3. In the launcher, select your own legitimate XDefiant game folder when prompted.\\n"
+                "4. Keep Data\\State, Data\\GameData, Data\\Assets, Runtime, and Components together with XRevival.exe.\\n\\n"
+                "The game itself is not included. XRevival is independent and is not affiliated with Ubisoft.\\n"
+                "Project base: Former Rebel by Rucerdo — https://github.com/Rucerdo/former-rebel\\n",
+                encoding="utf-8",
+            )
             target = output / "XRevival-Portable.zip"
             with zipfile.ZipFile(target, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=7) as archive:
                 for path in sorted(stage.rglob("*")):

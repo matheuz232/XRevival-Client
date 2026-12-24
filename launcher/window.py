@@ -201,6 +201,22 @@ class Window:
             self.version += 1
             self.lock.notify_all()
 
+    def _focus_existing(self):
+        """Bring the already-running portable WebView window to the foreground."""
+        if not paths.PORTABLE:
+            return False
+        user32 = ctypes.windll.user32
+        user32.FindWindowW.argtypes = [ctypes.c_wchar_p, ctypes.c_wchar_p]
+        user32.FindWindowW.restype = ctypes.c_void_p
+        hwnd = user32.FindWindowW(None, "XRevival")
+        if not hwnd:
+            return False
+        user32.ShowWindow.argtypes = [ctypes.c_void_p, ctypes.c_int]
+        user32.SetForegroundWindow.argtypes = [ctypes.c_void_p]
+        user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+        user32.SetForegroundWindow(hwnd)
+        return True
+
     def _show(self, url):
         if os.environ.get("FR_WINDOW_TEST"):
             return print(url, flush=True)
@@ -240,7 +256,7 @@ class Window:
     def open(self):
         url = None if self.taken_over else address(self.name)
         if url:
-            return self._show(url)
+            return None if self._focus_existing() else self._show(url)
         paths.save_json(self.open_file, {"port": self.port, "key": self.key})
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         if not self.taken_over:

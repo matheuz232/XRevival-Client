@@ -33,6 +33,7 @@ def verify_gui_pe(path: Path) -> None:
     if subsystem != 2:
         raise RuntimeError(f"{path.name} uses PE subsystem {subsystem}; Windows GUI subsystem 2 is required.")
 
+
 def restore(path: Path, content: bytes | None) -> None:
     if content is None:
         path.unlink(missing_ok=True)

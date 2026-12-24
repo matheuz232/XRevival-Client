@@ -11,7 +11,6 @@ def test_disk_space_preflight_accepts_sufficient_space():
     with tempfile.TemporaryDirectory() as folder:
         game = os.path.join(folder, "game")
         os.mkdir(game)
-        usage = os.statvfs if hasattr(os, "statvfs") else None
         free = 3 * 1024**3
         disk = type("DiskUsage", (), {"free": free})()
         with (

@@ -1,0 +1,26 @@
+# Built on each computer from the player's own copy of the game. Never publish any of it
+/data/
+/assets/
+/client/*.dll
+/client/*.stamp
+
+# What version 0.1.0 left when reading the game
+unpacked_module.bin
+module.bin
+
+# Made by scripts/build_release.py
+/dist/
+/release.json
+
+# Settings, keys and logs of this computer
+/state/
+*.pem
+
+__pycache__/
+*.pyc
+*.log
+*.tmp
+.venv/
+.vscode/
+.idea/
+Thumbs.db

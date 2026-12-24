@@ -1,0 +1,6 @@
+BasedOnStyle: Google
+IndentWidth: 4
+ColumnLimit: 140
+AllowShortFunctionsOnASingleLine: All
+SortIncludes: false
+StatementMacros: [STUB_FREE]

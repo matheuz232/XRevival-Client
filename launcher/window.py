@@ -1,0 +1,245 @@
+"""The window of the launchers: a web server only for this computer (random port and key) and Edge in application mode, without dependencies.
+An Api has methods do_NAME(data) -> dict, state(), busy() and file(route, query). When something cannot be done it raises UserError.
+changed() wakes up the page, which receives state() through /events."""
+
+import json
+import mimetypes
+import os
+import secrets
+import subprocess
+import sys
+import threading
+import time
+import traceback
+import urllib.parse
+import urllib.request
+import webbrowser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import paths
+from launcher import i18n
+from launcher.i18n import t
+
+WEB = os.path.join(paths.ROOT, "launcher", "web")
+PROFILE = os.path.join(os.environ.get("LOCALAPPDATA", paths.STATE), "FormerRebel")  # which window is open, and the profile of Edge
+HIDDEN = 0x08000000
+UPLOAD_LIMIT = 8 << 20
+DAY = "max-age=86400"
+AGAIN = "FR_WINDOW_AGAIN"
+KINDS = {  # Windows does not always have them right
+    ".js": "text/javascript",
+    ".css": "text/css",
+    ".html": "text/html; charset=utf-8",
+    ".gltf": "model/gltf+json",
+    ".bin": "application/octet-stream",
+    ".webp": "image/webp",
+    ".svg": "image/svg+xml",
+    ".json": "application/json",
+}
+
+
+class UserError(Exception):
+    """something to tell the user: the key of a text and its values"""
+
+    def __init__(self, key, **values):
+        super().__init__(t(key, **values))
+
+
+def inside(base, route):
+    """path inside base, or None if it gets out"""
+    f = os.path.normpath(os.path.join(base, route))
+    return f if f.startswith(os.path.normpath(base) + os.sep) else None
+
+
+def _handler(window):
+    class Handler(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+        server_version = "window"
+        sys_version = ""
+
+        def log_message(self, *a):
+            pass
+
+        def from_here(self):
+            """against web pages from outside that point to this address"""
+            return self.headers.get("Host") == f"127.0.0.1:{window.port}"
+
+        def reply(self, code, body, kind="application/json", cache="no-store"):
+            self.send_response(code)
+            self.send_header("Content-Type", kind)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", cache)
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def json(self, value, code=200):
+            self.reply(code, json.dumps(value, ensure_ascii=False).encode())
+
+        def do_GET(self):
+            try:
+                self.serve()
+            except (ConnectionError, TimeoutError):
+                self.close_connection = True
+
+        def serve(self):
+            url = urllib.parse.urlsplit(self.path)
+            route, query = urllib.parse.unquote(url.path), dict(urllib.parse.parse_qsl(url.query))
+            if not self.from_here():
+                return self.json({}, 403)
+            if route in ("/events", "/alive"):
+                if not secrets.compare_digest(query.get("k", "").encode(), window.key.encode()):
+                    return self.json({}, 403)
+                return self.json({"name": window.name}) if route == "/alive" else self.events()
+            if route == "/strings.json":
+                return self.json({"language": i18n.language(), "chosen": i18n.chosen(), "languages": i18n.available(), "strings": i18n.strings()})
+            cache = DAY
+            if route.startswith("/assets/"):
+                f = inside(paths.ASSETS, route.removeprefix("/assets/"))
+            elif route.startswith(("/img", "/thumbnail/")):
+                try:
+                    f = window.api.file(route, query)
+                except Exception as e:
+                    return self.json({"error": str(e)}, 503)
+            else:
+                f, cache = inside(WEB, f"{window.name}.html" if route == "/" else route[1:]), "no-store"
+            if not f or not os.path.isfile(f):
+                return self.json({}, 404)
+            with open(f, "rb") as h:
+                body = h.read()
+            self.reply(200, body, KINDS.get(os.path.splitext(f)[1]) or mimetypes.guess_type(f)[0] or "application/octet-stream", cache)
+
+        def events(self):
+            self.close_connection = True
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            with window.lock:
+                window.watching += 1
+            seen = -1
+            try:
+                while True:
+                    with window.lock:
+                        if window.version == seen:
+                            window.lock.wait(2)
+                        fresh, seen = window.version != seen, window.version
+                    self.wfile.write(b"data: " + json.dumps(window.api.state(), ensure_ascii=False).encode() + b"\n\n" if fresh else b": alive\n\n")
+                    self.wfile.flush()
+                    time.sleep(0.05)
+            finally:
+                with window.lock:
+                    window.watching -= 1
+                    window.last_seen = time.time()
+
+        def do_POST(self):
+            size = int(self.headers.get("Content-Length") or 0)
+            known = secrets.compare_digest(self.headers.get("X-Key", "").encode(), window.key.encode())
+            if not self.from_here() or not known or not 0 <= size < UPLOAD_LIMIT:
+                self.close_connection = True
+                return self.json({}, 403)
+            body = self.rfile.read(size)
+            url = urllib.parse.urlsplit(self.path)
+            name = url.path.strip("/")
+            if name == "language":
+                i18n.choose(json.loads(body).get("code", ""))
+                window.changed()
+                return self.json({})
+            action = getattr(window.api, "do_" + name, None)
+            if not action:
+                return self.json({"error": t("error.unknown_request")}, 404)
+            try:
+                if self.headers.get("Content-Type", "").startswith("image/"):
+                    result = action(body, **dict(urllib.parse.parse_qsl(url.query)))
+                else:
+                    result = action(json.loads(body or b"{}"))
+            except UserError as e:
+                result = {"error": str(e)}
+            except Exception as e:
+                traceback.print_exc()
+                result = {"error": t("error.internal", what=f"{type(e).__name__}: {e}")}
+            self.json(result or {})
+
+    return Handler
+
+
+class _Server(ThreadingHTTPServer):
+    request_queue_size = 128
+    daemon_threads = True
+
+
+def address(name):
+    """of the window with that name, or None if it is not open"""
+    try:
+        d = paths.load_json(os.path.join(PROFILE, name + ".json"), {})
+        base = f"http://127.0.0.1:{int(d['port'])}/"
+        with urllib.request.urlopen(base + "alive?k=" + d["key"], timeout=2) as r:
+            return base + "#" + d["key"] if json.load(r).get("name") == name else None
+    except (OSError, ValueError, KeyError):
+        return None
+
+
+class Window:
+    """name = the page, web/NAME.html. Only one of each at a time: opening it again shows the one already open"""
+
+    def __init__(self, name, api, width=1500, height=940):
+        self.name, self.api, self.size = name, api, (width, height)
+        port, _, key = os.environ.pop(AGAIN, "0").partition(" ")  # after an update, those of the page that is already open
+        self.taken_over, self.key = bool(key), key or secrets.token_urlsafe(18)
+        self.version = self.watching = 0
+        self.lock = threading.Condition()
+        self.last_seen = time.time()
+        self.server = _Server(("127.0.0.1", int(port)), _handler(self))
+        self.port = self.server.server_port
+        self.url = f"http://127.0.0.1:{self.port}/#{self.key}"
+        self.open_file = os.path.join(PROFILE, name + ".json")
+        api.changed, api.restart = self.changed, self.restart
+
+    def changed(self):
+        with self.lock:
+            self.version += 1
+            self.lock.notify_all()
+
+    def _show(self, url):
+        if os.environ.get("FR_WINDOW_TEST"):
+            return print(url, flush=True)
+        folders = [os.environ.get(k, "") for k in ("ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA")]
+        edge = next(filter(os.path.isfile, (os.path.join(f, "Microsoft", "Edge", "Application", "msedge.exe") for f in folders)), None)
+        if not edge:
+            return webbrowser.open(url)
+        options = ["--no-first-run", "--no-default-browser-check", "--disable-features=msEdgeSidebarV2,Translate,msUndersideButton", "--disable-sync"]
+        profile = os.path.join(PROFILE, "window_" + self.name)
+        subprocess.Popen([edge, "--app=" + url, "--user-data-dir=" + profile, "--window-size=%d,%d" % self.size, *options])
+
+    def restart(self):
+        """another process, with the code there is now, goes on serving the page that is open"""
+        self.server.shutdown()
+        self.server.server_close()
+        subprocess.Popen([sys.executable, "-m", "launcher." + self.name], cwd=paths.ROOT, env={**os.environ, AGAIN: f"{self.port} {self.key}"})
+        os._exit(0)
+
+    def open(self):
+        url = None if self.taken_over else address(self.name)
+        if url:
+            return self._show(url)
+        paths.save_json(self.open_file, {"port": self.port, "key": self.key})
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        if not self.taken_over:
+            self._show(self.url)
+        self.last_seen = time.time() + 25  # what it takes to open the first time
+        while self.watching or time.time() - self.last_seen < 4 or self.api.busy():
+            time.sleep(1)
+        try:
+            os.remove(self.open_file)
+        except OSError:
+            pass
+
+
+def ask_folder(title, start):
+    """the Windows dialog to choose a folder, in another process (tkinter wants the main thread)"""
+    code = (
+        "import sys, tkinter; from tkinter import filedialog; r = tkinter.Tk(); r.withdraw(); r.attributes('-topmost', 1); "
+        "sys.stdout.buffer.write((filedialog.askdirectory(parent=r, title=sys.argv[1], initialdir=sys.argv[2]) or '').encode())"
+    )
+    r = subprocess.run([sys.executable, "-c", code, title, start], capture_output=True, creationflags=HIDDEN)
+    return r.stdout.decode("utf-8", "replace").strip()

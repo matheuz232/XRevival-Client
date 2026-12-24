@@ -1,0 +1,9 @@
+name: Idea or translation
+description: Something to add or improve
+body:
+  - type: textarea
+    attributes:
+      label: The idea
+      description: Out of scope, whatever the reason - games in operation, copies of the game, cheating and charging players.
+    validations:
+      required: true

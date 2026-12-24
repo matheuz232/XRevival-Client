@@ -21,7 +21,7 @@ WITHOUT_TABLES = {
     "portable_package",
     "proxy",
     "random_map",
-    "session",
+    "session",\n    "session_settings",
     "unified_host",
     "update",
     "web_ports",

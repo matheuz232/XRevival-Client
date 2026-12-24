@@ -94,11 +94,11 @@ def install_python(stage: Path) -> None:
     # Embedded Python does not add the process working directory to sys.path.
     # Add the package root relative to this file so the portable install can move.
     (site_packages / "sitecustomize.py").write_text(
-        "import os\\n"
-        "import sys\\n"
-        "root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..', '..'))\\n"
-        "if root not in sys.path:\\n"
-        "    sys.path.insert(0, root)\\n",
+        "import os\n"
+        "import sys\n"
+        "root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..', '..'))\n"
+        "if root not in sys.path:\n"
+        "    sys.path.insert(0, root)\n",
         encoding="utf-8",
     )
     # Embedded Python ignores PYTHONPATH. A .pth entry keeps imports working after

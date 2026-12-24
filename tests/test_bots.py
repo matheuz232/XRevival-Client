@@ -55,14 +55,14 @@ for k, m in MP.items():
         return False
 
     def run(g, s, until=lambda: False):
-        global worst, changes, moving_while_seen
+        global worst, changes, moving_while_firing
         outside = 0
         for _ in range(int(s / 0.05)):
             T[0] += 0.0501
             w = watch.time()
             g.turn()
             worst = max(worst, watch.time() - w)
-            moving_while_seen += sum(1 for b in g.L if b.alive() and b.seen and b.walks)
+            moving_while_firing += sum(1 for b in g.L if b.alive() and b.seen and b.walks and b.shot == T[0])
             for b in g.L:
                 if b.alive():
                     outside += M.ground(b.pos, 0.6)[0] is None and not jumping(b.pos)
@@ -124,7 +124,7 @@ for k, m in MP.items():
     P.b[:] = [0, 0]
     changes = 0
     worst = 0
-    moving_while_seen = 0
+    moving_while_firing = 0
     g = active(4, 4)
     s = []
     f = 0
@@ -137,7 +137,7 @@ for k, m in MP.items():
     assert min(P.b) >= 1, (k, "no kills", P.b)
     assert f < 200, (k, "off the mesh", f)
     assert sum(s) < 45, (k, "standing_ones", s)
-    assert moving_while_seen > 0, (k, "bots never moved while tracking a target")
+    assert moving_while_firing > 0, (k, "bots never moved while tracking a target")
     print(
         "%s: alone, three zones in %.0f s; 4 against 4: kills %s, %d zone changes, %d off the mesh, %d stuck, slowest turn %.0f ms"
         % (k, t1, P.b, changes, f, sum(s), worst * 1000),

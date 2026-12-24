@@ -1,5 +1,7 @@
 # XRevival Client
 
+**Versão em preparação: 0.1.0 (Windows x64 Portable).** Esta versão será distribuída como rascunho de release até a validação em Windows limpo e com jogo real.
+
 <p align="center">
   <img src="launcher/web/xrevival-logo.webp" alt="XRevival" width="720" />
 </p>

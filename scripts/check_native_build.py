@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import subprocess
 import tempfile
 from pathlib import Path
@@ -21,8 +22,10 @@ def restore(path: Path, content: bytes | None) -> None:
 
 def main() -> None:
     if paths.PORTABLE:
-        raise RuntimeError("Run this check from the source tree, not from a portable package.")
-    if paths.os.name != "nt":
+        raise RuntimeError(
+            "Run this check from the source tree, not from a portable package."
+        )
+    if os.name != "nt":
         raise RuntimeError("Native Windows build checks require a Windows runner.")
 
     dll = Path(build_client.DEV_DLL)
@@ -37,13 +40,24 @@ def main() -> None:
             zig = build_client._download(tools_dir)
             built_dll = Path(build_client.build(print, zig=zig))
             if not built_dll.is_file() or built_dll.read_bytes()[:2] != b"MZ":
-                raise RuntimeError("The client DLL was not produced as a valid Windows PE file.")
+                raise RuntimeError(
+                    "The client DLL was not produced as a valid Windows PE file."
+                )
             if not build_client.up_to_date():
-                raise RuntimeError("The generated client DLL does not match its SHA-256 build stamp.")
+                raise RuntimeError(
+                    "The generated client DLL does not match its SHA-256 build stamp."
+                )
 
-            with tempfile.TemporaryDirectory(prefix="xrevival-bootstrap-check-") as stage_dir:
+            with tempfile.TemporaryDirectory(
+                prefix="xrevival-bootstrap-check-"
+            ) as stage_dir:
                 bootstrap = Path(stage_dir) / "XRevival.exe"
                 source = ROOT / "native" / "xrevival_bootstrap.c"
+                zig_cache = Path(tools_dir)
+                zig_env = os.environ | {
+                    "ZIG_GLOBAL_CACHE_DIR": str(zig_cache / "global"),
+                    "ZIG_LOCAL_CACHE_DIR": str(zig_cache / "local"),
+                }
                 result = subprocess.run(
                     [
                         zig,
@@ -59,14 +73,22 @@ def main() -> None:
                         str(bootstrap),
                     ],
                     cwd=ROOT,
+                    env=zig_env,
                     capture_output=True,
                     text=True,
                 )
                 if result.returncode:
-                    detail = (result.stderr or result.stdout or str(result.returncode)).strip()
-                    raise RuntimeError("The native launcher bootstrap failed to compile: " + detail[-4000:])
+                    detail = (
+                        result.stderr or result.stdout or str(result.returncode)
+                    ).strip()
+                    raise RuntimeError(
+                        "The native launcher bootstrap failed to compile: "
+                        + detail[-4000:]
+                    )
                 if not bootstrap.is_file() or bootstrap.read_bytes()[:2] != b"MZ":
-                    raise RuntimeError("The native launcher bootstrap was not produced as a Windows PE executable.")
+                    raise RuntimeError(
+                        "The native launcher bootstrap was not produced as a Windows PE executable."
+                    )
 
                 print(
                     "Native Windows build passed: "

@@ -34,13 +34,19 @@ def verify_gui_pe(path: Path) -> None:
     if data[:2] != b"MZ":
         raise RuntimeError(f"{path.name} is not a Windows PE executable.")
     pe_offset = struct.unpack_from("<I", data, 0x3C)[0]
-    if data[pe_offset : pe_offset + 4] != b"PE\0\0":
+    if pe_offset + 24 > len(data) or data[pe_offset : pe_offset + 4] != b"PE\\0\\0":
         raise RuntimeError(f"{path.name} has an invalid PE signature.")
+    machine = struct.unpack_from("<H", data, pe_offset + 4)[0]
+    optional_size = struct.unpack_from("<H", data, pe_offset + 20)[0]
     optional_header = pe_offset + 24
+    if machine != 0x8664 or optional_size < 70 or optional_header + optional_size > len(data):
+        raise RuntimeError(f"{path.name} is not a complete Windows x64 PE executable.")
+    magic = struct.unpack_from("<H", data, optional_header)[0]
     subsystem = struct.unpack_from("<H", data, optional_header + 68)[0]
+    if magic != 0x20B:
+        raise RuntimeError(f"{path.name} is not a 64-bit PE32+ executable.")
     if subsystem != 2:
         raise RuntimeError(f"{path.name} uses PE subsystem {subsystem}; Windows GUI subsystem 2 is required.")
-
 
 def sha256(path: Path) -> str:
     digest = hashlib.sha256()

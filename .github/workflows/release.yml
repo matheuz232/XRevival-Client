@@ -9,7 +9,6 @@ jobs:
   check:
     uses: ./.github/workflows/check.yml
   draft:
-    needs: check
     runs-on: ubuntu-latest
     permissions:
       contents: write

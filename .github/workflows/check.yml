@@ -55,7 +55,7 @@ jobs:
         run: |
           python scripts/check_clean.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -m black --diff scripts/check_native_build.py scripts/build_portable.py tests/test_portable_package.py tests/test_update.py
+          python -m black --diff launcher/install.py tests/test_paths.py tests/test_install_space.py paths.py
           python -m black --check .
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 

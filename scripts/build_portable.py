@@ -48,6 +48,7 @@ def verify_gui_pe(path: Path) -> None:
     if subsystem != 2:
         raise RuntimeError(f"{path.name} uses PE subsystem {subsystem}; Windows GUI subsystem 2 is required.")
 
+
 def sha256(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as stream:

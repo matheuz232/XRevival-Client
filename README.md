@@ -14,7 +14,9 @@ Imported upstream commit: `e854e47839d5449b1809699407ba5568929f7dc3`.
 
 The target release is a folder-based portable package: extract `XRevival-Portable.zip`, open `XRevival.exe`, and use one window for playing, loadouts, factions, servers, hosting, administration, updates, and diagnostics.
 
-The package builder is designed to include a private CPython runtime, pinned Python dependencies, a prebuilt native game DLL with a SHA-256 manifest, and the Microsoft WebView2 Fixed Version runtime. Players should not need to install system Python, pip, Zig, Node.js, Git, a compiler, or a separate browser.
+The package builder is designed to include a private CPython runtime, pinned Python dependencies, a prebuilt native game DLL with a SHA-256 manifest, and the Microsoft WebView2 Fixed Version runtime. The final ZIP now receives a per-file SHA-256 manifest and is reopened for layout, runtime-presence, ZIP-integrity, and hash verification. Players should not need to install system Python, pip, Zig, Node.js, Git, a compiler, or a separate browser.
+
+The agreed [240-item improvement backlog](docs/IMPROVEMENT_BACKLOG.md) tracks planned work; items are not considered implemented until their tests and applicable Windows/game validation pass.
 
 ## Current implementation status
 
@@ -30,7 +32,7 @@ Implemented in that branch:
 - Startup failures produce a Windows error dialog and a diagnostic log under `Data/State/startup.log`.
 - Windows CI workflows for source checks, static analysis, and automated tests; a separate manual workflow is prepared to produce a portable preview after receiving an official Microsoft WebView2 CAB URL.
 
-**This is not yet a release.** No verified `XRevival-Portable.zip` or ready-to-download `XRevival.exe` has been produced. The preview build must still run on Windows x64 with the Microsoft WebView2 Fixed Version runtime. The pywebview EdgeChromium backend needs .NET Framework 4.6.2 or later. On supported Windows 10 releases (May 2019 and later) and Windows 11, the required .NET Framework 4.x runtime is included as a Windows component; Windows 10 includes 4.8 and Windows 11 includes 4.8/4.8.1 depending on release. Older Windows builds may need a Windows component update. The bundled WebView2 runtime is separate from .NET. See the [pywebview engine requirements](https://pywebview.idepy.com/en/guide/web_engine) and [Microsoft's Windows .NET Framework matrix](https://learn.microsoft.com/dotnet/framework/install/on-windows-and-server). This still needs first-launch verification on a clean target PC.
+**This is not yet a release.** An earlier Windows CI preview successfully built the portable ZIP, ran the embedded-runtime smoke test, and uploaded the ZIP as 11 split preview artifacts ([preview run](https://github.com/matheuz232/XRevival-Client/actions/runs/51672370284)). Those temporary parts are not a consolidated public release. The current branch adds a package integrity manifest and verifies the completed ZIP before splitting; that updated build must finish successfully before its result is considered validated. The preview build runs on Windows x64 with the Microsoft WebView2 Fixed Version runtime. The pywebview EdgeChromium backend needs .NET Framework 4.6.2 or later. On supported Windows 10 releases (May 2019 and later) and Windows 11, the required .NET Framework 4.x runtime is included as a Windows component; Windows 10 includes 4.8 and Windows 11 includes 4.8/4.8.1 depending on release. Older Windows builds may need a Windows component update. The bundled WebView2 runtime is separate from .NET. See the [pywebview engine requirements](https://pywebview.idepy.com/en/guide/web_engine) and [Microsoft's Windows .NET Framework matrix](https://learn.microsoft.com/dotnet/framework/install/on-windows-and-server). This still needs first-launch verification on a clean target PC.
 
 ## Remaining validation before release
 

@@ -2,10 +2,9 @@
 
 import json
 import os
-import tempfile
-from concurrent.futures import ThreadPoolExecutor
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
 
 import paths
@@ -42,7 +41,6 @@ def test_development_mode_uses_current_interpreter():
         assert paths.python_executable() == sys.executable
 
 
-
 def test_save_json_keeps_previous_file_when_serialization_fails():
     with tempfile.TemporaryDirectory() as folder:
         target = os.path.join(folder, "settings.json")
@@ -62,7 +60,11 @@ def test_save_json_concurrent_writers_never_share_temporary_files():
         target = os.path.join(folder, "settings.json")
 
         def write(sequence):
-            value = {"writer": sequence % 7, "sequence": sequence, "payload": list(range(100))}
+            value = {
+                "writer": sequence % 7,
+                "sequence": sequence,
+                "payload": list(range(100)),
+            }
             paths.save_json(target, value)
 
         with ThreadPoolExecutor(max_workers=8) as workers:

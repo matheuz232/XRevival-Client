@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -26,6 +27,21 @@ if str(ROOT) not in sys.path:
 SOURCE_FOLDERS = ("client", "companion", "gamefiles", "launcher", "server", "docs")
 ROOT_FILES = ("paths.py", "requirements.txt", "README.md", "LICENSE", "LEGAL.md", "THIRD_PARTY.md", "SECURITY.md")
 PYTHON_VERSION = ".".join(map(str, sys.version_info[:3]))
+
+
+def verify_gui_pe(path: Path) -> None:
+    data = path.read_bytes()
+    if data[:2] != b"MZ":
+        raise RuntimeError(f"{path.name} is not a Windows PE executable.")
+    pe_offset = struct.unpack_from("<I", data, 0x3C)[0]
+    if data[pe_offset : pe_offset + 4] != b"PE\\0\\0":
+        raise RuntimeError(f"{path.name} has an invalid PE signature.")
+    optional_header = pe_offset + 24
+    subsystem = struct.unpack_from("<H", data, optional_header + 68)[0]
+    if subsystem != 2:
+        raise RuntimeError(
+            f"{path.name} uses PE subsystem {subsystem}; Windows GUI subsystem 2 is required."
+        )
 
 
 def sha256(path: Path) -> str:
@@ -75,6 +91,16 @@ def install_python(stage: Path) -> None:
 
     site_packages = runtime / "Lib" / "site-packages"
     site_packages.mkdir(parents=True, exist_ok=True)
+    # Embedded Python does not add the process working directory to sys.path.
+    # Add the package root relative to this file so the portable install can move.
+    (site_packages / "sitecustomize.py").write_text(
+        "import os\\n"
+        "import sys\\n"
+        "root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..', '..'))\\n"
+        "if root not in sys.path:\\n"
+        "    sys.path.insert(0, root)\\n",
+        encoding="utf-8",
+    )
     # Embedded Python ignores PYTHONPATH. A .pth entry keeps imports working after
     # the whole portable folder is moved to a different drive or directory.
     (site_packages / "xrevival.pth").write_text("../../../..\n", encoding="utf-8")
@@ -118,7 +144,8 @@ def build_native(stage: Path, zig: str) -> None:
 def build_bootstrap(stage: Path, zig: str) -> None:
     source = ROOT / "native" / "xrevival_bootstrap.c"
     output = stage / "XRevival.exe"
-    run([zig, "cc", "-target", "x86_64-windows-gnu", "-municode", "-O2", "-s", "-mwindows", str(source), "-o", str(output)])
+    run([zig, "cc", "-target", "x86_64-windows-gnu", "-municode", "-O2", "-s", "-Wl,--subsystem,windows", str(source), "-o", str(output)])
+    verify_gui_pe(output)
 
 
 def smoke_test(stage: Path) -> None:

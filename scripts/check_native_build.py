@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import struct
 import subprocess
 import tempfile
 from pathlib import Path
@@ -11,6 +12,21 @@ import paths
 from launcher import build_client
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def verify_gui_pe(path: Path) -> None:
+    data = path.read_bytes()
+    if data[:2] != b"MZ":
+        raise RuntimeError(f"{path.name} is not a Windows PE executable.")
+    pe_offset = struct.unpack_from("<I", data, 0x3C)[0]
+    if data[pe_offset : pe_offset + 4] != b"PE\\0\\0":
+        raise RuntimeError(f"{path.name} has an invalid PE signature.")
+    optional_header = pe_offset + 24
+    subsystem = struct.unpack_from("<H", data, optional_header + 68)[0]
+    if subsystem != 2:
+        raise RuntimeError(
+            f"{path.name} uses PE subsystem {subsystem}; Windows GUI subsystem 2 is required."
+        )
 
 
 def restore(path: Path, content: bytes | None) -> None:
@@ -59,7 +75,7 @@ def main() -> None:
                         "-municode",
                         "-O2",
                         "-s",
-                        "-mwindows",
+                        "-Wl,--subsystem,windows",
                         str(source),
                         "-o",
                         str(bootstrap),
@@ -72,8 +88,9 @@ def main() -> None:
                 if result.returncode:
                     detail = (result.stderr or result.stdout or str(result.returncode)).strip()
                     raise RuntimeError("The native launcher bootstrap failed to compile: " + detail[-4000:])
-                if not bootstrap.is_file() or bootstrap.read_bytes()[:2] != b"MZ":
-                    raise RuntimeError("The native launcher bootstrap was not produced as a Windows PE executable.")
+                if not bootstrap.is_file():
+                    raise RuntimeError("The native launcher bootstrap was not produced.")
+                verify_gui_pe(bootstrap)
 
                 print("Native Windows build passed: " f"client DLL={built_dll.stat().st_size:,} bytes; " f"XRevival.exe={bootstrap.stat().st_size:,} bytes.")
     finally:

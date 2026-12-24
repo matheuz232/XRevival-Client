@@ -361,3 +361,57 @@ def ask_folder(title, start):
         free.argtypes = [ctypes.c_void_p]
         free.restype = None
         free(ctypes.c_void_p(pidl))
+
+
+
+def ask_file(title, start, save=False):
+    """Use the native Windows file picker without adding a GUI toolkit dependency."""
+    from ctypes import wintypes
+
+    class OpenFileName(ctypes.Structure):
+        _fields_ = [
+            ("lStructSize", wintypes.DWORD),
+            ("hwndOwner", wintypes.HWND),
+            ("hInstance", wintypes.HINSTANCE),
+            ("lpstrFilter", wintypes.LPCWSTR),
+            ("lpstrCustomFilter", wintypes.LPWSTR),
+            ("nMaxCustFilter", wintypes.DWORD),
+            ("nFilterIndex", wintypes.DWORD),
+            ("lpstrFile", wintypes.LPWSTR),
+            ("nMaxFile", wintypes.DWORD),
+            ("lpstrFileTitle", wintypes.LPWSTR),
+            ("nMaxFileTitle", wintypes.DWORD),
+            ("lpstrInitialDir", wintypes.LPCWSTR),
+            ("lpstrTitle", wintypes.LPCWSTR),
+            ("Flags", wintypes.DWORD),
+            ("nFileOffset", wintypes.WORD),
+            ("nFileExtension", wintypes.WORD),
+            ("lpstrDefExt", wintypes.LPCWSTR),
+            ("lCustData", wintypes.LPARAM),
+            ("lpfnHook", ctypes.c_void_p),
+            ("lpTemplateName", wintypes.LPCWSTR),
+            ("pvReserved", ctypes.c_void_p),
+            ("dwReserved", wintypes.DWORD),
+            ("FlagsEx", wintypes.DWORD),
+        ]
+
+    filename = ctypes.create_unicode_buffer(32768)
+    file_filter = "XRevival settings (*.json)\\0*.json\\0All files (*.*)\\0*.*\\0\\0"
+    flags = 0x00080000 | 0x00000800 | 0x00000008  # explorer, path must exist, do not change directory
+    flags |= 0x00000002 if save else 0x00001000  # overwrite prompt / file must exist
+    info = OpenFileName()
+    info.lStructSize = ctypes.sizeof(info)
+    info.lpstrFilter = file_filter
+    info.nFilterIndex = 1
+    info.lpstrFile = filename
+    info.nMaxFile = len(filename)
+    info.lpstrInitialDir = start
+    info.lpstrTitle = title
+    info.Flags = flags
+    info.lpstrDefExt = "json"
+
+    dialog = ctypes.windll.comdlg32
+    function = dialog.GetSaveFileNameW if save else dialog.GetOpenFileNameW
+    function.argtypes = [ctypes.POINTER(OpenFileName)]
+    function.restype = wintypes.BOOL
+    return filename.value if function(ctypes.byref(info)) else ""

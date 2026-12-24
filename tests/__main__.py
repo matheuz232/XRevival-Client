@@ -17,6 +17,7 @@ WITHOUT_TABLES = {
     "guard",
     "i18n",
     "memory",
+    "paths",
     "proxy",
     "random_map",
     "session",

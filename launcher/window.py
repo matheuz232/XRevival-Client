@@ -46,9 +46,15 @@ class UserError(Exception):
 
 
 def inside(base, route):
-    """path inside base, or None if it gets out"""
-    f = os.path.normpath(os.path.join(base, route))
-    return f if f.startswith(os.path.normpath(base) + os.sep) else None
+    """Absolute path inside base, or None if the route escapes its directory."""
+    if not isinstance(route, str) or "\\0" in route:
+        return None
+    try:
+        root = os.path.normcase(os.path.abspath(base))
+        target = os.path.normcase(os.path.abspath(os.path.join(base, route)))
+        return target if target != root and os.path.commonpath((root, target)) == root else None
+    except (OSError, ValueError):
+        return None
 
 
 def _handler(window):

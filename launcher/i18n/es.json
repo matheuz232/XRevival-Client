@@ -403,5 +403,14 @@
   "admin.unknown_map": "Modo o mapa desconocido.",
   "admin.not_playing": "La partida no está en juego.",
   "admin.unknown": "Petición desconocida.",
-  "admin.range": "Ese valor está fuera de los límites."
+  "admin.range": "Ese valor está fuera de los límites.",
+  "settings.export_title": "Exportar configuración de XRevival",
+  "settings.import_title": "Importar configuración de XRevival",
+  "settings.export_button": "Exportar configuración",
+  "settings.import_button": "Importar configuración",
+  "settings.import_confirm": "Se reemplazarán las preferencias actuales del jugador. Los archivos del juego, la configuración del alojamiento y los componentes del runtime no cambiarán.",
+  "settings.invalid": "Este archivo de configuración de XRevival no es compatible.",
+  "settings.too_large": "El archivo de configuración es demasiado grande.",
+  "settings.file_error": "No se pudo acceder al archivo de configuración: {why}",
+  "settings.busy": "Cierra el juego y las operaciones del servidor antes de importar la configuración."
 }

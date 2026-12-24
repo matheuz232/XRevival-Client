@@ -22,7 +22,7 @@ WITHOUT_TABLES = {
     "proxy",
     "random_map",
     "session",
-    "session_settings",
+    "session_settings",\n    "settings_transfer",
     "unified_host",
     "update",
     "web_ports",

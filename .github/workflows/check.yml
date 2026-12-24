@@ -57,6 +57,7 @@ jobs:
       - name: Check generated files and formatting
         run: |
           python scripts/check_clean.py
+          python -m black .
           python -m black --check .
 
       - name: Static analysis

@@ -113,7 +113,7 @@ def build_native(stage: Path, zig: str) -> None:
 def build_bootstrap(stage: Path, zig: str) -> None:
     source = ROOT / "native" / "xrevival_bootstrap.c"
     output = stage / "XRevival.exe"
-    run([zig, "cc", "-target", "x86_64-windows-gnu", "-municode", "-O2", "-s", " -mwindows", str(source), "-o", str(output)])
+    run([zig, "cc", "-target", "x86_64-windows-gnu", "-municode", "-O2", "-s", "-mwindows", str(source), "-o", str(output)])
 
 
 def smoke_test(stage: Path) -> None:

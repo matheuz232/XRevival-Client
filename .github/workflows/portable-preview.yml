@@ -6,6 +6,8 @@ on:
       - xrevival/integrate-former-rebel
     paths:
       - ".github/workflows/portable-preview.yml"
+      - "scripts/build_portable.py"
+      - "scripts/check_native_build.py"
   workflow_dispatch:
     inputs:
       webview2_fixed_cab_url:

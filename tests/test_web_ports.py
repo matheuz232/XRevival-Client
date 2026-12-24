@@ -22,6 +22,8 @@ def test_configure_local_ports_sets_telemetry():
 
 
 def test_configure_local_ports_rejects_invalid():
-    import pytest
-    with pytest.raises(ValueError):
+    try:
         web_services.configure_local_ports(0, 53128)
+    except ValueError:
+        return
+    raise AssertionError("port 0 must be rejected")

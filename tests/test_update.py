@@ -87,11 +87,22 @@ with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as kep
         z.writestr("Top/a.py", "first")
         z.writestr("Top/a.py", "second")
     fails("update.damaged", update.unpack, duplicate_paths.getvalue(), "1.1.0")
+
+    # Windows paths are case-insensitive and reserve device names and trailing dots/spaces.
+    for names in (
+        {"A.py": "first", "a.py": "second"},
+        {"folder": "file", "folder/child.py": "child"},
+        {"CON.txt": "device"},
+        {"nested/NUL": "device"},
+        {"trailing./file.py": "dot"},
+        {"trailing /file.py": "space"},
+    ):
+        fails("update.damaged", update.unpack, packed("1.1.0", names), "1.1.0")
     fails("update.damaged", update.download, newer | dict(sha256="0" * 64))
     fails("update.damaged", update.unpack, good, "1.2.0")
     fails("update.damaged", update.unpack, good[:-30], "1.1.0")
     fails("update.damaged", update.unpack, packed("1.1.0", {"a.py": ""}, ["b.py"]), "1.1.0")
-    for name in ("../out.py", "state/launcher.json", "Data/x", "c:/x", "sub/../../x", "a\\b"):
+    for name in ("../out.py", "state/launcher.json", "Data/x", "c:/x", "sub/../../x", "a\\b", "CON", "nul.txt", "file. ", "bad\\x01name"):
         assert not update._allowed(name), name
         if "\\" not in name:
             fails("update.damaged", update.unpack, packed("1.1.0", {name: ""}), "1.1.0")

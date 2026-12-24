@@ -30,6 +30,7 @@ jobs:
           root="$(find "$extract" -mindepth 1 -maxdepth 1 -type d -print -quit)"
           cp -a "$root/." "$GITHUB_WORKSPACE/"
           git init
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY"
           git add -A
           git -c user.name="XRevival Build" -c user.email="build@users.noreply.github.com" commit -m "Build source snapshot"
       - uses: actions/setup-python@v5

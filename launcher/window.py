@@ -50,9 +50,10 @@ def inside(base, route):
     if not isinstance(route, str) or "\\0" in route:
         return None
     try:
-        root = os.path.normcase(os.path.abspath(base))
-        target = os.path.normcase(os.path.abspath(os.path.join(base, route)))
-        return target if target != root and os.path.commonpath((root, target)) == root else None
+        root = os.path.abspath(base)
+        target = os.path.abspath(os.path.join(base, route))
+        normalized_root, normalized_target = os.path.normcase(root), os.path.normcase(target)
+        return target if normalized_target != normalized_root and os.path.commonpath((normalized_root, normalized_target)) == normalized_root else None
     except (OSError, ValueError):
         return None
 

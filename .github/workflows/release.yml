@@ -17,9 +17,22 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       TAG: ${{ github.ref_type == 'branch' && 'v0.1.0' || github.ref_name }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref }}
+      - name: Download exact source archive
+        shell: bash
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/xrevival-source.zip"
+          extract="$RUNNER_TEMP/xrevival-source"
+          curl -fsSL "https://codeload.github.com/$GITHUB_REPOSITORY/zip/$SOURCE_SHA" -o "$archive"
+          mkdir -p "$extract"
+          unzip -q "$archive" -d "$extract"
+          root="$(find "$extract" -mindepth 1 -maxdepth 1 -type d -print -quit)"
+          cp -a "$root/." "$GITHUB_WORKSPACE/"
+          git init
+          git add -A
+          git -c user.name="XRevival Build" -c user.email="build@users.noreply.github.com" commit -m "Build source snapshot"
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'

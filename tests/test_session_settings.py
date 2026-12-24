@@ -21,22 +21,25 @@ def test_malformed_values_are_replaced_safely():
     with tempfile.TemporaryDirectory() as folder:
         path = folder + "/settings.json"
         with open(path, "w", encoding="utf-8") as stream:
-            json.dump({
-                "warmup": True,
-                "rivals": 999,
-                "allies": "many",
-                "level": 2,
-                "minutes": 0,
-                "rival_faction": False,
-                "name": "  ",
-                "server": 42,
-                "master": " valid.example ",
-                "avatar": None,
-                "servers": ["one.example", 7, "one.example", "two.example"],
-                "updates": "yes",
-                "pictures": False,
-                "unknown": "ignored",
-            }, stream)
+            json.dump(
+                {
+                    "warmup": True,
+                    "rivals": 999,
+                    "allies": "many",
+                    "level": 2,
+                    "minutes": 0,
+                    "rival_faction": False,
+                    "name": "  ",
+                    "server": 42,
+                    "master": " valid.example ",
+                    "avatar": None,
+                    "servers": ["one.example", 7, "one.example", "two.example"],
+                    "updates": "yes",
+                    "pictures": False,
+                    "unknown": "ignored",
+                },
+                stream,
+            )
         with patch.object(session, "SETTINGS_FILE", path):
             value = session.settings()
         assert value == {

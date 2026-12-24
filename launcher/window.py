@@ -363,7 +363,6 @@ def ask_folder(title, start):
         free(ctypes.c_void_p(pidl))
 
 
-
 def ask_file(title, start, save=False):
     """Use the native Windows file picker without adding a GUI toolkit dependency."""
     from ctypes import wintypes

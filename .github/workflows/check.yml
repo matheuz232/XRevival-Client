@@ -46,6 +46,14 @@ jobs:
             [System.IO.File]::WriteAllBytes($target, $bytes)
           }
 
+      - name: Initialize Git index for repository cleanliness checks
+        shell: pwsh
+        run: |
+          git init
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git add -A
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
@@ -55,9 +63,14 @@ jobs:
         run: python -m pip install --disable-pip-version-check -r requirements.txt black pyflakes
 
       - name: Check generated files and formatting
+        shell: pwsh
         run: |
           python scripts/check_clean.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m black --diff .
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m black --check .
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Static analysis
         run: python -m pyflakes client companion gamefiles launcher scripts server paths.py

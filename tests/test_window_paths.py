@@ -32,3 +32,16 @@ def test_inside_rejects_empty_root_and_invalid_routes():
         assert inside(root, "") is None
         assert inside(root, "\\0hidden") is None
         assert inside(root, None) is None
+
+
+def test_inside_rejects_symlink_escape_when_supported():
+    with tempfile.TemporaryDirectory() as folder:
+        root = os.path.join(folder, "web")
+        outside = os.path.join(folder, "private")
+        os.mkdir(root)
+        os.mkdir(outside)
+        try:
+            os.symlink(outside, os.path.join(root, "shortcut"), target_is_directory=True)
+        except OSError:
+            return  # Symlink creation may be disabled by the Windows runner policy.
+        assert inside(root, "shortcut/secret.txt") is None

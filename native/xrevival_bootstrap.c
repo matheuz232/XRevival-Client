@@ -19,6 +19,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR command_line, 
     DWORD capacity = 512;
     wchar_t *module = NULL;
     DWORD length = 0;
+    int located = 0;
     while (capacity <= 32768) {
         wchar_t *next = (wchar_t *)realloc(module, (size_t)capacity * sizeof(wchar_t));
         if (!next) {
@@ -34,11 +35,13 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR command_line, 
             show_error(L"Could not locate the XRevival portable folder.");
             return 1;
         }
-        if (length < capacity - 1 || (length < capacity && GetLastError() != ERROR_INSUFFICIENT_BUFFER))
+        if (length < capacity - 1 || (length < capacity && GetLastError() != ERROR_INSUFFICIENT_BUFFER)) {
+            located = 1;
             break;
+        }
         capacity *= 2;
     }
-    if (!module || length >= capacity - 1) {
+    if (!module || !located) {
         free(module);
         show_error(L"The XRevival folder path is too long.");
         return 1;

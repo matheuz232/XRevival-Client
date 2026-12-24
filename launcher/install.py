@@ -348,10 +348,7 @@ def _existing_directory(path):
 
 def check_disk_space(folder, pictures=False):
     """Fail before changing files if any target volume lacks a conservative free-space reserve."""
-    pictures_needed = pictures and (
-        not os.path.exists(assets.LIST)
-        or paths.load_json(paths.data(TABLES_FILE), 1) != TABLES_VERSION
-    )
+    pictures_needed = pictures and (not os.path.exists(assets.LIST) or paths.load_json(paths.data(TABLES_FILE), 1) != TABLES_VERSION)
     targets = (
         (paths.ROOT, MIN_RUNTIME_FREE),
         (paths.DATA, MIN_RUNTIME_FREE + (MIN_PICTURES_EXTRA if pictures_needed else 0)),

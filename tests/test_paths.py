@@ -1,6 +1,9 @@
 """Portable runtime selection must never silently use a system Python."""
 
 import os
+import json
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
 import sys
 import tempfile
 from unittest.mock import patch
@@ -37,3 +40,45 @@ def test_portable_runtime_never_falls_back_to_system_python():
 def test_development_mode_uses_current_interpreter():
     with patch.object(paths, "PORTABLE", False):
         assert paths.python_executable() == sys.executable
+
+
+
+def test_save_json_keeps_previous_file_when_serialization_fails():
+    with tempfile.TemporaryDirectory() as folder:
+        target = os.path.join(folder, "settings.json")
+        paths.save_json(target, {"stable": True})
+        try:
+            paths.save_json(target, {"unsupported": object()})
+        except TypeError:
+            pass
+        else:
+            raise AssertionError("non-serializable values must fail")
+        assert paths.load_json(target) == {"stable": True}
+        assert os.listdir(folder) == ["settings.json"]
+
+
+def test_save_json_concurrent_writers_never_share_temporary_files():
+    with tempfile.TemporaryDirectory() as folder:
+        target = os.path.join(folder, "settings.json")
+
+        def write(sequence):
+            value = {"writer": sequence % 7, "sequence": sequence, "payload": list(range(100))}
+            paths.save_json(target, value)
+
+        with ThreadPoolExecutor(max_workers=8) as workers:
+            list(workers.map(write, range(80)))
+
+        with open(target, encoding="utf-8") as stream:
+            final = json.load(stream)
+        assert final["sequence"] in range(80)
+        assert final["writer"] == final["sequence"] % 7
+        assert final["payload"] == list(range(100))
+        assert os.listdir(folder) == ["settings.json"]
+
+
+def test_load_json_handles_invalid_utf8():
+    with tempfile.TemporaryDirectory() as folder:
+        target = os.path.join(folder, "broken.json")
+        with open(target, "wb") as stream:
+            stream.write(b"\\xff\\xfe")
+        assert paths.load_json(target, {"fallback": True}) == {"fallback": True}

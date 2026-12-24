@@ -1,0 +1,71 @@
+name: check
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: windows-latest
+    env:
+      SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      GITHUB_TOKEN: ${{ github.token }}
+      GITHUB_API_URL: ${{ github.api_url }}
+      GITHUB_REPOSITORY: ${{ github.repository }}
+      GITHUB_WORKSPACE: ${{ github.workspace }}
+    steps:
+      - name: Download exact source archive
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $archive = Join-Path $env:RUNNER_TEMP "xrevival-source.zip"
+          $extract = Join-Path $env:RUNNER_TEMP "xrevival-source"
+          $url = "https://codeload.github.com/$($env:GITHUB_REPOSITORY)/zip/$($env:SOURCE_SHA)"
+          Invoke-WebRequest -Uri $url -OutFile $archive
+          Expand-Archive -LiteralPath $archive -DestinationPath $extract -Force
+          $roots = @(Get-ChildItem -LiteralPath $extract -Directory -Force)
+          if ($roots.Count -ne 1) {
+            throw "Expected one repository folder in the commit archive; found $($roots.Count)."
+          }
+          Get-ChildItem -LiteralPath $roots[0].FullName -Force |
+            Copy-Item -Destination $env:GITHUB_WORKSPACE -Recurse -Force
+
+      - name: Initialize Git index for repository cleanliness checks
+        shell: pwsh
+        run: |
+          git init
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git add -A
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          architecture: 'x64'
+
+      - name: Install developer-only checks
+        run: python -m pip install --disable-pip-version-check -r requirements.txt black pyflakes
+
+      - name: Check generated files and formatting
+        shell: pwsh
+        run: |
+          python scripts/check_clean.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m black --diff scripts/check_native_build.py scripts/build_portable.py tests/test_portable_package.py tests/test_update.py
+          python -m black --check .
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Static analysis
+        run: python -m pyflakes client companion gamefiles launcher scripts server paths.py
+
+      - name: Run tests
+        run: python -m tests
+
+      - name: Compile native Windows binaries
+        env:
+          PYTHONPATH: .
+        run: python scripts/check_native_build.py

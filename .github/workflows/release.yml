@@ -1,0 +1,93 @@
+name: release
+on:
+  push:
+    branches: ['release/v0.1.0']
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  check:
+    uses: ./.github/workflows/check.yml
+  draft:
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_type == 'branch' && 'v0.1.0' || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python scripts/build_release.py "${TAG#v}" "$GITHUB_REPOSITORY"
+      # a draft: nobody sees it until it is published by hand
+      - run: gh release create "$TAG" dist/*.zip --draft --title "$TAG" --notes-file dist/notes.md --target "$GITHUB_SHA" || gh release edit "$TAG" --title "$TAG" --notes-file dist/notes.md
+
+  portable:
+    needs: draft
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_type == 'branch' && 'v0.1.0' || github.ref_name }}
+    steps:
+      - name: Download exact tagged source archive
+        shell: pwsh
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_WORKSPACE: ${{ github.workspace }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $archive = Join-Path $env:RUNNER_TEMP "xrevival-source.zip"
+          $extract = Join-Path $env:RUNNER_TEMP "xrevival-source"
+          Invoke-WebRequest -Uri "https://codeload.github.com/$($env:GITHUB_REPOSITORY)/zip/$($env:SOURCE_SHA)" -OutFile $archive
+          Expand-Archive -LiteralPath $archive -DestinationPath $extract -Force
+          $root = Get-ChildItem -LiteralPath $extract -Directory | Select-Object -First 1
+          Get-ChildItem -LiteralPath $root.FullName -Force | Copy-Item -Destination $env:GITHUB_WORKSPACE -Recurse -Force
+          git init
+          git add -A
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          architecture: "x64"
+
+      - name: Resolve, download, and verify Microsoft WebView2 Fixed Version
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $catalog = Invoke-RestMethod -Uri "https://developer.microsoft.com/microsoft-edge/api/webview2"
+          $release = $catalog | Select-Object -First 1
+          $candidate = $release.builds | Where-Object { $_.architecture -eq "x64" } | Select-Object -First 1
+          if (-not $candidate -or -not $candidate.url) { throw "Microsoft WebView2 x64 Fixed Version was not found." }
+          $uri = [System.Uri]$candidate.url
+          if ($uri.Scheme -ne "https" -or $uri.DnsSafeHost -ne "msedge.sf.dl.delivery.mp.microsoft.com" -or -not $uri.AbsolutePath.EndsWith(".x64.cab", [StringComparison]::OrdinalIgnoreCase)) { throw "Unexpected WebView2 download origin." }
+          $cab = Join-Path $env:RUNNER_TEMP "webview2.cab"
+          $destination = Join-Path $env:RUNNER_TEMP "webview2"
+          New-Item -ItemType Directory -Force -Path $destination | Out-Null
+          Invoke-WebRequest -Uri $uri.AbsoluteUri -OutFile $cab
+          & (Join-Path $env:WINDIR "System32/expand.exe") $cab "-F:*" $destination
+          if ($LASTEXITCODE -ne 0) { throw "WebView2 CAB extraction failed." }
+          $runtime = Get-ChildItem -Path $destination -Filter "msedgewebview2.exe" -File -Recurse | Select-Object -First 1
+          if (-not $runtime) { throw "WebView2 runtime executable is missing." }
+          $signature = Get-AuthenticodeSignature -FilePath $runtime.FullName
+          if ($signature.Status -ne "Valid" -or $signature.SignerCertificate.Subject -notmatch "Microsoft Corporation") { throw "WebView2 runtime signature is invalid." }
+          "WEBVIEW2_FIXED_RUNTIME_DIR=$($runtime.Directory.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Install build dependencies
+        run: python -m pip install --disable-pip-version-check -r requirements.txt
+
+      - name: Build and verify portable package
+        env:
+          PYTHONPATH: .
+        run: python scripts/build_portable.py --output dist
+
+      - name: Upload portable package to the version draft
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          gh release upload $env:TAG dist/XRevival-Portable.zip --clobber

@@ -1,0 +1,25 @@
+name: Rights holder
+description: You own rights over something and this project affects them. For a private message, use Security → Report a vulnerability
+title: 'Rights: '
+body:
+  - type: markdown
+    attributes:
+      value: The project will cooperate. What to expect is in LEGAL.md. This form is public.
+  - type: input
+    attributes:
+      label: Who you are
+      description: Your company or name, and a way to check it, such as an address or a page of your company.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What it affects
+      description: The work or the name, and where it is in this project, if it is something in particular.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What you ask for
+      description: A change, removing something, withdrawing the project, or conditions.
+    validations:
+      required: true

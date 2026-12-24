@@ -1,0 +1,25 @@
+name: Something does not work
+description: The launcher, the server or the match
+body:
+  - type: textarea
+    attributes:
+      label: What happened
+      description: What you did, what happened and what you expected.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Version, Windows and graphics card
+      placeholder: 0.1.0, Windows 11, RTX 3060
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Logs
+      description: They are in the folder "state". Remove names and addresses first, and never attach .pem files, "admin.token" or files of the game.
+  - type: checkboxes
+    attributes:
+      label: Before sending
+      options:
+        - label: I am using my own copy of the game, and I am not asking for one or attaching its files.
+          required: true

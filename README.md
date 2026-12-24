@@ -30,7 +30,7 @@ Implemented in that branch:
 - Startup failures produce a Windows error dialog and a diagnostic log under `Data/State/startup.log`.
 - Windows CI workflows for source checks, static analysis, and automated tests; a separate manual workflow is prepared to produce a portable preview after receiving an official Microsoft WebView2 CAB URL.
 
-**This is not yet a release.** No verified `XRevival-Portable.zip` or ready-to-download `XRevival.exe` has been produced. The preview build must still run on Windows x64 with the Microsoft WebView2 Fixed Version runtime. The package's pywebview backend uses a Windows .NET Framework component; its availability and startup behavior still need to be checked on a clean target Windows installation.
+**This is not yet a release.** No verified `XRevival-Portable.zip` or ready-to-download `XRevival.exe` has been produced. The preview build must still run on Windows x64 with the Microsoft WebView2 Fixed Version runtime. The pywebview EdgeChromium backend needs .NET Framework 4.6.2 or later. On supported Windows 10 releases (May 2019 and later) and Windows 11, the required .NET Framework 4.x runtime is included as a Windows component; Windows 10 includes 4.8 and Windows 11 includes 4.8/4.8.1 depending on release. Older Windows builds may need a Windows component update. The bundled WebView2 runtime is separate from .NET. See the [pywebview engine requirements](https://pywebview.idepy.com/en/guide/web_engine) and [Microsoft's Windows .NET Framework matrix](https://learn.microsoft.com/dotnet/framework/install/on-windows-and-server). This still needs first-launch verification on a clean target PC.
 
 ## Remaining validation before release
 

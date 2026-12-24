@@ -164,7 +164,7 @@ def main() -> None:
                 "3. No Python, pip, compiler, Node.js, Git, or separate browser installation is required.\n"
                 "4. In the launcher, select your own legitimate XDefiant game folder when prompted.\n"
                 "5. Keep Data\\State, Data\\GameData, Data\\Assets, Runtime, and Components together with XRevival.exe.\n"
-                "The portable UI uses the Windows .NET Framework component required by pywebview and prepares the bundled WebView2 sandbox ACLs on first launch.\n\n"
+                "The EdgeChromium UI uses pywebview and requires .NET Framework 4.6.2 or later; supported Windows 10/11 releases include the required .NET component. The bundled WebView2 runtime is separate. XRevival prepares its sandbox ACLs on first launch.\n\n"
                 "The game itself is not included. XRevival is independent and is not affiliated with Ubisoft.\n"
                 "Project base: Former Rebel by Rucerdo — https://github.com/Rucerdo/former-rebel\n",
                 encoding="utf-8",

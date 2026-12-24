@@ -403,5 +403,14 @@
   "admin.unknown_map": "Unknown mode or map.",
   "admin.not_playing": "The match is not in play.",
   "admin.unknown": "Unknown request.",
-  "admin.range": "That value is out of range."
-}
+  "admin.range": "That value is out of range.",
+  "settings.export_title": "Export XRevival settings",
+  "settings.import_title": "Import XRevival settings",
+  "settings.export_button": "Export settings",
+  "settings.import_button": "Import settings",
+  "settings.import_confirm": "The current Player preferences will be replaced. Game files, hosting configuration and runtime components will not be changed.",
+  "settings.invalid": "This is not a supported XRevival settings file.",
+  "settings.too_large": "The settings file is too large.",
+  "settings.file_error": "The settings file could not be accessed: {why}",
+  "settings.busy": "Close the game and server operations before importing settings."
+}\n

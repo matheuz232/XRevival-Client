@@ -34,7 +34,7 @@ def verify_gui_pe(path: Path) -> None:
     if data[:2] != b"MZ":
         raise RuntimeError(f"{path.name} is not a Windows PE executable.")
     pe_offset = struct.unpack_from("<I", data, 0x3C)[0]
-    if data[pe_offset : pe_offset + 4] != b"PE\\0\\0":
+    if data[pe_offset : pe_offset + 4] != b"PE\0\0":
         raise RuntimeError(f"{path.name} has an invalid PE signature.")
     optional_header = pe_offset + 24
     subsystem = struct.unpack_from("<H", data, optional_header + 68)[0]

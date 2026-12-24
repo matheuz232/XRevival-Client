@@ -63,7 +63,7 @@ def run(command: list[str], **kwargs) -> None:
 
 def write_package_manifest(stage: Path) -> None:
     """Record hashes for every packaged file except the manifest itself."""
-    files = {path.relative_to(stage).as_posix(): sha256(path) for path in sorted(stage.rglob("*")) if path.is_file() and path.name != "portable-manifest.json"}
+    files = {path.relative_to(stage).as_posix(): sha256(path) for path in sorted(stage.rglob("*")) if path.is_file() and path != stage / "portable-manifest.json"}
     manifest = {"format_version": 1, "architecture": "x86_64", "files": files}
     (stage / "portable-manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 

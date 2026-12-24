@@ -22,9 +22,7 @@ def restore(path: Path, content: bytes | None) -> None:
 
 def main() -> None:
     if paths.PORTABLE:
-        raise RuntimeError(
-            "Run this check from the source tree, not from a portable package."
-        )
+        raise RuntimeError("Run this check from the source tree, not from a portable package.")
     if os.name != "nt":
         raise RuntimeError("Native Windows build checks require a Windows runner.")
 
@@ -40,17 +38,11 @@ def main() -> None:
             zig = build_client._download(tools_dir)
             built_dll = Path(build_client.build(print, zig=zig))
             if not built_dll.is_file() or built_dll.read_bytes()[:2] != b"MZ":
-                raise RuntimeError(
-                    "The client DLL was not produced as a valid Windows PE file."
-                )
+                raise RuntimeError("The client DLL was not produced as a valid Windows PE file.")
             if not build_client.up_to_date():
-                raise RuntimeError(
-                    "The generated client DLL does not match its SHA-256 build stamp."
-                )
+                raise RuntimeError("The generated client DLL does not match its SHA-256 build stamp.")
 
-            with tempfile.TemporaryDirectory(
-                prefix="xrevival-bootstrap-check-"
-            ) as stage_dir:
+            with tempfile.TemporaryDirectory(prefix="xrevival-bootstrap-check-") as stage_dir:
                 bootstrap = Path(stage_dir) / "XRevival.exe"
                 source = ROOT / "native" / "xrevival_bootstrap.c"
                 zig_cache = Path(tools_dir)
@@ -78,23 +70,12 @@ def main() -> None:
                     text=True,
                 )
                 if result.returncode:
-                    detail = (
-                        result.stderr or result.stdout or str(result.returncode)
-                    ).strip()
-                    raise RuntimeError(
-                        "The native launcher bootstrap failed to compile: "
-                        + detail[-4000:]
-                    )
+                    detail = (result.stderr or result.stdout or str(result.returncode)).strip()
+                    raise RuntimeError("The native launcher bootstrap failed to compile: " + detail[-4000:])
                 if not bootstrap.is_file() or bootstrap.read_bytes()[:2] != b"MZ":
-                    raise RuntimeError(
-                        "The native launcher bootstrap was not produced as a Windows PE executable."
-                    )
+                    raise RuntimeError("The native launcher bootstrap was not produced as a Windows PE executable.")
 
-                print(
-                    "Native Windows build passed: "
-                    f"client DLL={built_dll.stat().st_size:,} bytes; "
-                    f"XRevival.exe={bootstrap.stat().st_size:,} bytes."
-                )
+                print("Native Windows build passed: " f"client DLL={built_dll.stat().st_size:,} bytes; " f"XRevival.exe={bootstrap.stat().st_size:,} bytes.")
     finally:
         restore(dll, previous_dll)
         restore(stamp, previous_stamp)

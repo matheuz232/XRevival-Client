@@ -221,13 +221,10 @@ def main() -> None:
             packaged_files = [path for path in sorted(stage.rglob("*")) if path.is_file()]
             uncompressed_size = sum(path.stat().st_size for path in packaged_files)
             print(
-                f"Packaging {len(packaged_files)} files ({uncompressed_size:,} uncompressed bytes) "
-                "with ZIP Deflate level 1...",
+                f"Packaging {len(packaged_files)} files ({uncompressed_size:,} uncompressed bytes) with ZIP Deflate level 1...",
                 flush=True,
             )
-            with zipfile.ZipFile(
-                target, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=1
-            ) as archive:
+            with zipfile.ZipFile(target, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=1) as archive:
                 for path in sorted(stage.rglob("*")):
                     relative = path.relative_to(stage.parent)
                     if path.is_dir():

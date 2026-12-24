@@ -16,6 +16,7 @@ WITHOUT_TABLES = {
     "front_door",
     "guard",
     "i18n",
+    "install_space",
     "memory",
     "paths",
     "portable_package",

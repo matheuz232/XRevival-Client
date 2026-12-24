@@ -412,5 +412,7 @@
   "settings.invalid": "Questo file delle impostazioni di XRevival non è supportato.",
   "settings.too_large": "Il file delle impostazioni è troppo grande.",
   "settings.file_error": "Impossibile accedere al file delle impostazioni: {why}",
-  "settings.busy": "Chiudi il gioco e le operazioni del server prima di importare le impostazioni."
+  "settings.busy": "Chiudi il gioco e le operazioni del server prima di importare le impostazioni.",
+  "install.disk_space": "Spazio libero insufficiente su {drive}: servono almeno {need} MB; ne sono disponibili {free}. Libera spazio e riprova.",
+  "install.disk_check_failed": "Impossibile verificare lo spazio libero su disco: {why}"
 }

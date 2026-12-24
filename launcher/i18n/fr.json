@@ -412,5 +412,7 @@
   "settings.invalid": "Ce fichier de paramètres XRevival n’est pas pris en charge.",
   "settings.too_large": "Le fichier de paramètres est trop volumineux.",
   "settings.file_error": "Impossible d’accéder au fichier de paramètres : {why}",
-  "settings.busy": "Fermez le jeu et les opérations du serveur avant d’importer les paramètres."
+  "settings.busy": "Fermez le jeu et les opérations du serveur avant d’importer les paramètres.",
+  "install.disk_space": "Espace disque insuffisant sur {drive} : {need} Mo minimum requis, {free} Mo disponibles. Libérez de l’espace et réessayez.",
+  "install.disk_check_failed": "Impossible de vérifier l’espace disque disponible : {why}"
 }

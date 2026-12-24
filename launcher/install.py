@@ -19,6 +19,9 @@ from launcher import assets, build_client
 from launcher.i18n import t
 
 HIDDEN = 0x08000000
+MIN_RUNTIME_FREE = 512 * 1024**2
+MIN_GAME_FREE = 128 * 1024**2
+MIN_PICTURES_EXTRA = 1536 * 1024**2
 LAST_VERSION = "main_D6126914_"  # how version.txt begins
 REQUIREMENTS = dict(
     capstone="capstone", cryptography="cryptography", lz4="lz4", numpy="numpy", PIL="pillow", unicorn="unicorn", zstandard="zstandard", webview="pywebview"
@@ -333,6 +336,53 @@ def build_tables(folder, tell, pictures=False):
             raise Failure("install.reading_failed", why=why[:200])
 
 
+def _existing_directory(path):
+    path = os.path.abspath(path)
+    while not os.path.isdir(path):
+        parent = os.path.dirname(path)
+        if parent == path:
+            break
+        path = parent
+    return path
+
+
+def check_disk_space(folder, pictures=False):
+    """Fail before changing files if any target volume lacks a conservative free-space reserve."""
+    targets = (
+        (paths.ROOT, MIN_RUNTIME_FREE),
+        (paths.DATA, MIN_RUNTIME_FREE + (MIN_PICTURES_EXTRA if pictures else 0)),
+        (folder, MIN_GAME_FREE),
+    )
+    volumes = {}
+    for target, required in targets:
+        anchor = _existing_directory(target)
+        try:
+            device = os.stat(anchor).st_dev
+            free = shutil.disk_usage(anchor).free
+        except OSError as error:
+            raise Failure("install.disk_check_failed", why=str(error))
+        volume = volumes.setdefault(
+            device,
+            {
+                "free": free,
+                "required": required,
+                "drive": os.path.splitdrive(anchor)[0] or "system volume",
+            },
+        )
+        volume["free"] = min(volume["free"], free)
+        volume["required"] = max(volume["required"], required)
+
+    for volume in volumes.values():
+        if volume["free"] < volume["required"]:
+            megabyte = 1024 * 1024
+            raise Failure(
+                "install.disk_space",
+                drive=volume["drive"],
+                need=(volume["required"] + megabyte - 1) // megabyte,
+                free=volume["free"] // megabyte,
+            )
+
+
 # --- all together
 def steps(folder=None):
     folder = folder or paths.game()
@@ -362,6 +412,7 @@ def install(folder, tell=lambda text: None, pictures=False):
     folder = search(folder)
     if not folder:
         raise Failure("install.not_the_game")
+    check_disk_space(folder, pictures)
     paths.set_game(folder)
     remove_old_copies(folder)
     install_components(tell)

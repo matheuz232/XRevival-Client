@@ -412,5 +412,7 @@
   "settings.invalid": "Este arquivo de configurações do XRevival não é compatível.",
   "settings.too_large": "O arquivo de configurações é grande demais.",
   "settings.file_error": "Não foi possível acessar o arquivo de configurações: {why}",
-  "settings.busy": "Feche o jogo e as operações do servidor antes de importar configurações."
+  "settings.busy": "Feche o jogo e as operações do servidor antes de importar configurações.",
+  "install.disk_space": "Espaço livre insuficiente em {drive}: são necessários pelo menos {need} MB; há {free} MB disponíveis. Libere espaço e tente novamente.",
+  "install.disk_check_failed": "Não foi possível verificar o espaço livre em disco: {why}"
 }

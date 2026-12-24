@@ -112,6 +112,7 @@ def verify_archive(archive_path: Path) -> None:
     except (OSError, KeyError, ValueError, zipfile.BadZipFile) as error:
         raise RuntimeError(f"Could not verify portable ZIP: {error}") from error
 
+
 def copy_source(stage: Path) -> None:
     for name in SOURCE_FOLDERS:
         shutil.copytree(ROOT / name, stage / name, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo"))

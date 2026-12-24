@@ -1,7 +1,7 @@
 """Portable runtime selection must never silently use a system Python."""
 
-import os
 import json
+import os
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 import sys
@@ -80,5 +80,5 @@ def test_load_json_handles_invalid_utf8():
     with tempfile.TemporaryDirectory() as folder:
         target = os.path.join(folder, "broken.json")
         with open(target, "wb") as stream:
-            stream.write(b"\\xff\\xfe")
+            stream.write(b"\xff\xfe")
         assert paths.load_json(target, {"fallback": True}) == {"fallback": True}

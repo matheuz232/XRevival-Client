@@ -10,6 +10,7 @@ import os
 import re
 import shutil
 import urllib.request
+import unicodedata
 import zipfile
 
 import paths
@@ -83,7 +84,14 @@ def look(root=paths.ROOT):
 def _allowed(name):
     """a file of the project, inside its folder"""
     parts = name.split("/")
-    return bool(name) and not re.search(r'[\\:*?"<>|\0]', name) and not {"", ".", ".."} & set(parts) and parts[0].lower() not in OWN
+    if not name or re.search(r'[\\:*?"<>|\x00-\x1f]', name) or {"", ".", ".."} & set(parts):
+        return False
+    for part in parts:
+        # Windows silently aliases trailing dots/spaces and reserves device names,
+        # even when an extension is present (for example CON.txt).
+        if part.endswith((" ", ".")) or re.fullmatch(r"(?i)(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\\..*)?", part):
+            return False
+    return parts[0].casefold() not in OWN
 
 
 def unpack(body, version):
@@ -93,7 +101,7 @@ def unpack(body, version):
             entries = [i for i in z.infolist() if not i.is_dir()]
             if not entries or len(entries) > 2000 or sum(i.file_size for i in entries) > LARGEST:
                 raise Failure("update.damaged")
-            files, root = {}, None
+            files, root, canonical = {}, None, set()
             for item in entries:
                 parts = item.filename.split("/")
                 if len(parts) < 2 or not parts[0] or len(item.filename) > 260:

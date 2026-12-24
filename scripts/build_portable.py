@@ -79,7 +79,6 @@ def install_python(stage: Path) -> None:
             "pip",
             "install",
             "--disable-pip-version-check",
-            "--only-binary=:all:",
             "-r",
             str(ROOT / "requirements.txt"),
             "--target",

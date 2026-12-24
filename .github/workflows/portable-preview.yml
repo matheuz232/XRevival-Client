@@ -8,6 +8,7 @@ on:
       - ".github/workflows/portable-preview.yml"
       - "scripts/build_portable.py"
       - "scripts/check_native_build.py"
+      - "requirements.txt"
   workflow_dispatch:
     inputs:
       webview2_fixed_cab_url:

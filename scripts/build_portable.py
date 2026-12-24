@@ -109,7 +109,7 @@ def smoke_test(stage: Path) -> None:
         "import os, paths; "
         "assert paths.PORTABLE; "
         "import capstone, cryptography, lz4, numpy, PIL, unicorn, zstandard, webview; "
-        "import launcher.player, launcher.host; "
+        "import launcher.player, launcher.host, launcher.bootstrap; "
         "from launcher import build_client; "
         "assert build_client.up_to_date(); "
         "assert os.path.isfile(os.path.join(paths.ROOT, 'Runtime', 'WebView2', 'msedgewebview2.exe')); "

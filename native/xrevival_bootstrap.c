@@ -19,7 +19,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR command_line, 
     wchar_t python[MAX_PATH];
     _snwprintf_s(python, MAX_PATH, _TRUNCATE, L"%ls\\Runtime\\Python\\pythonw.exe", module);
     wchar_t arguments[MAX_PATH * 2];
-    _snwprintf_s(arguments, MAX_PATH * 2, _TRUNCATE, L"\"%ls\" -m launcher.player", python);
+    _snwprintf_s(arguments, MAX_PATH * 2, _TRUNCATE, L"\"%ls\" -m launcher.bootstrap", python);
 
     STARTUPINFOW startup = {0};
     startup.cb = sizeof(startup);

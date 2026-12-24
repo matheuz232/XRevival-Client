@@ -1,5 +1,6 @@
-"""py -m tests [NAME ...]: runs the tests. None of them opens the game, but almost all need the tables that the installer reads from it (data/):
-without them only those in WITHOUT_TABLES run. Those that check the messages with the game's own code also need FR_IMAGE (see gamefiles/image.py). Those in NETWORK open sockets on this computer and only run when named.
+"""py -m tests [NAME ...]: runs the tests. Most tests need local game-derived tables.
+Without those tables, only the tests in WITHOUT_TABLES run. Tests that parse the game's own
+messages also need FR_IMAGE. Tests in NETWORK open sockets and only run when named.
 """
 
 import glob
@@ -10,7 +11,20 @@ import sys
 import paths
 
 NETWORK = {"admin", "bridge", "master"}
-WITHOUT_TABLES = {"front_door", "guard", "i18n", "memory", "proxy", "session", "update", "web_ports", "welcome", "unified_host", "random_map"}
+WITHOUT_TABLES = {
+    "bootstrap",
+    "front_door",
+    "guard",
+    "i18n",
+    "memory",
+    "proxy",
+    "random_map",
+    "session",
+    "unified_host",
+    "update",
+    "web_ports",
+    "welcome",
+}
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 names = sys.argv[1:] or sorted({os.path.basename(f)[5:-3] for f in glob.glob(os.path.join(HERE, "test_*.py"))} - NETWORK)

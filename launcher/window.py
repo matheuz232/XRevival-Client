@@ -230,7 +230,7 @@ class Window:
             raise FileNotFoundError("The Windows icacls utility is required to prepare the bundled WebView2 sandbox permissions.")
         for sid in ("S-1-15-2-2", "S-1-15-2-1"):
             command = [icacls, runtime, "/grant", f"*{sid}:(OI)(CI)(RX)", "/T", "/C"]
-            result = subprocess.run(command, capture_output=True, text=True, errors="replace", timeout=180)
+            result = subprocess.run(command, capture_output=True, text=True, errors="replace", timeout=180, creationflags=HIDDEN)
             if result.returncode:
                 detail = (result.stderr or result.stdout).strip().splitlines()
                 raise OSError("Could not prepare the bundled WebView2 runtime permissions: " + (detail[-1] if detail else str(result.returncode)))

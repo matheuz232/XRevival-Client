@@ -144,15 +144,15 @@ def main() -> None:
             build_bootstrap(stage, zig)
             smoke_test(stage)
             (stage / "README-PORTABLE.txt").write_text(
-                "XREVIVAL PORTABLE\\n\\n"
-                "1. Extract this entire folder. Do not run XRevival.exe from inside the ZIP.\\n"
-                "2. Extract to a local NTFS drive and open XRevival.exe. Network/UNC folders are not supported by WebView2 Fixed Version.\\n"
-                "3. No Python, pip, compiler, Node.js, Git, or separate browser installation is required.\\n"
-                "4. In the launcher, select your own legitimate XDefiant game folder when prompted.\\n"
-                "5. Keep Data\\State, Data\\GameData, Data\\Assets, Runtime, and Components together with XRevival.exe.\\n"
-                "The portable UI uses the Windows .NET Framework component required by pywebview and prepares the bundled WebView2 sandbox ACLs on first launch.\\n\\n"
-                "The game itself is not included. XRevival is independent and is not affiliated with Ubisoft.\\n"
-                "Project base: Former Rebel by Rucerdo — https://github.com/Rucerdo/former-rebel\\n",
+                "XREVIVAL PORTABLE\n\n"
+                "1. Extract this entire folder. Do not run XRevival.exe from inside the ZIP.\n"
+                "2. Extract to a local NTFS drive and open XRevival.exe. Network/UNC folders are not supported by WebView2 Fixed Version.\n"
+                "3. No Python, pip, compiler, Node.js, Git, or separate browser installation is required.\n"
+                "4. In the launcher, select your own legitimate XDefiant game folder when prompted.\n"
+                "5. Keep Data\\State, Data\\GameData, Data\\Assets, Runtime, and Components together with XRevival.exe.\n"
+                "The portable UI uses the Windows .NET Framework component required by pywebview and prepares the bundled WebView2 sandbox ACLs on first launch.\n\n"
+                "The game itself is not included. XRevival is independent and is not affiliated with Ubisoft.\n"
+                "Project base: Former Rebel by Rucerdo — https://github.com/Rucerdo/former-rebel\n",
                 encoding="utf-8",
             )
             target = output / "XRevival-Portable.zip"

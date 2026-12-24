@@ -7,7 +7,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KINDS = {".py", ".js", ".css", ".html", ".svg", ".webp", ".json", ".md", ".txt", ".c", ".cpp", ".def", ".bat", ".toml", ".yml"}
-NO_KIND = {"LICENSE", ".gitignore", ".gitattributes", ".editorconfig", ".clang-format", ".prettierignore"}
+NO_KIND = {"VERSION", "LICENSE", ".gitignore", ".gitattributes", ".editorconfig", ".clang-format", ".prettierignore"}
 PRIVATE = ("data/", "assets/", "state/")
 LIBRARIES = "launcher/web/lib/"  # three.js, with its own licence
 BINARY_ASSETS = {"launcher/web/xrevival-logo.webp"}  # reviewed project branding, not game content

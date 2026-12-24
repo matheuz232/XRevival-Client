@@ -18,33 +18,21 @@ jobs:
       GITHUB_REPOSITORY: ${{ github.repository }}
       GITHUB_WORKSPACE: ${{ github.workspace }}
     steps:
-      - name: Download source tree through GitHub REST API
+      - name: Download exact source archive
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $headers = @{
-            Authorization = "Bearer $env:GITHUB_TOKEN"
-            Accept = "application/vnd.github+json"
-            "X-GitHub-Api-Version" = "2022-11-28"
+          $archive = Join-Path $env:RUNNER_TEMP "xrevival-source.zip"
+          $extract = Join-Path $env:RUNNER_TEMP "xrevival-source"
+          $url = "https://codeload.github.com/$($env:GITHUB_REPOSITORY)/zip/$($env:SOURCE_SHA)"
+          Invoke-WebRequest -Uri $url -OutFile $archive
+          Expand-Archive -LiteralPath $archive -DestinationPath $extract -Force
+          $roots = @(Get-ChildItem -LiteralPath $extract -Directory -Force)
+          if ($roots.Count -ne 1) {
+            throw "Expected one repository folder in the commit archive; found $($roots.Count)."
           }
-          $base = "$($env:GITHUB_API_URL)/repos/$($env:GITHUB_REPOSITORY)"
-          $treeUrl = "$base/git/trees/$($env:SOURCE_SHA)?recursive=1"
-          $tree = Invoke-RestMethod -Uri $treeUrl -Headers $headers -Method Get
-          if ($tree.truncated) {
-            throw "The repository tree was truncated; refusing to run partial tests."
-          }
-          foreach ($entry in $tree.tree) {
-            if ($entry.type -ne "blob") { continue }
-            $blob = Invoke-RestMethod -Uri "$base/git/blobs/$($entry.sha)" -Headers $headers -Method Get
-            if ($blob.encoding -ne "base64") {
-              throw "Unexpected encoding for $($entry.path): $($blob.encoding)"
-            }
-            $bytes = [Convert]::FromBase64String(($blob.content -replace '\s', ''))
-            $target = Join-Path $env:GITHUB_WORKSPACE $entry.path
-            $parent = Split-Path -Parent $target
-            New-Item -ItemType Directory -Force -Path $parent | Out-Null
-            [System.IO.File]::WriteAllBytes($target, $bytes)
-          }
+          Get-ChildItem -LiteralPath $roots[0].FullName -Force |
+            Copy-Item -Destination $env:GITHUB_WORKSPACE -Recurse -Force
 
       - name: Initialize Git index for repository cleanliness checks
         shell: pwsh
@@ -67,7 +55,6 @@ jobs:
         run: |
           python scripts/check_clean.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python -m black --diff scripts/check_native_build.py
           python -m black --check .
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 

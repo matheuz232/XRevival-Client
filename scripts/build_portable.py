@@ -185,12 +185,19 @@ def main() -> None:
         with tempfile.TemporaryDirectory(prefix="xrevival-portable-") as stage_dir:
             stage = Path(stage_dir) / "XRevival-Portable"
             stage.mkdir()
+            print("Copying XRevival application files...", flush=True)
             copy_source(stage)
+            print("Installing the private CPython runtime and pinned dependencies...", flush=True)
             install_python(stage)
+            print("Bundling the Microsoft WebView2 Fixed Version runtime...", flush=True)
             include_webview2(stage, Path(args.webview_runtime).resolve())
+            print("Compiling the native game client DLL...", flush=True)
             build_native(stage, zig)
+            print("Compiling the native XRevival GUI bootstrap...", flush=True)
             build_bootstrap(stage, zig)
+            print("Running the portable runtime smoke test...", flush=True)
             smoke_test(stage)
+            print("Preparing the portable ZIP archive...", flush=True)
             (stage / "README-PORTABLE.txt").write_text(
                 "XREVIVAL PORTABLE\n\n"
                 "1. Extract this entire folder. Do not run XRevival.exe from inside the ZIP.\n"
@@ -204,14 +211,23 @@ def main() -> None:
                 encoding="utf-8",
             )
             target = output / "XRevival-Portable.zip"
-            with zipfile.ZipFile(target, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=7) as archive:
+            packaged_files = [path for path in sorted(stage.rglob("*")) if path.is_file()]
+            uncompressed_size = sum(path.stat().st_size for path in packaged_files)
+            print(
+                f"Packaging {len(packaged_files)} files ({uncompressed_size:,} uncompressed bytes) "
+                "with ZIP Deflate level 1...",
+                flush=True,
+            )
+            with zipfile.ZipFile(
+                target, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=1
+            ) as archive:
                 for path in sorted(stage.rglob("*")):
                     relative = path.relative_to(stage.parent)
                     if path.is_dir():
                         archive.writestr(str(relative).replace("\\", "/") + "/", b"")
                     else:
                         archive.write(path, relative)
-            print(f"Created {target} ({target.stat().st_size:,} bytes)")
+            print(f"Created {target} ({target.stat().st_size:,} bytes)", flush=True)
 
 
 if __name__ == "__main__":

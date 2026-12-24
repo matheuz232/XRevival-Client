@@ -19,6 +19,7 @@ WITHOUT_TABLES = {
     "install_space",
     "memory",
     "paths",
+    "player_profile",
     "portable_package",
     "proxy",
     "random_map",

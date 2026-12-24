@@ -62,3 +62,18 @@
 3. Make one behavior-preserving change at a time and run focused tests plus the full available CI suite.
 4. Keep Windows-only and game-copy-dependent behavior marked as requiring real Windows/game validation.
 5. Add findings to this document with evidence, impact, proposed fix and verification status. Do not mark review items fixed until implementation and tests exist.
+
+
+## Player profile persistence — implemented in the launcher
+
+- A distinct `launcher/profile.py` creates a stable local UUID on first startup and records profile creation/last-seen timestamps and the display name.
+- Existing Former Rebel data files remain the source of truth for settings and gameplay selections: `launcher.json`, `choice.json`, `loadouts.json`, and `mode.json`. This avoids duplicating the same selection state in competing stores.
+- First startup creates missing Player settings, faction/character/ability/loadout defaults, cosmetic maps (skins/outfits), attachment selections, and the default mode/map.
+- Existing selections are not overwritten on subsequent launches. Invalid profile metadata is regenerated without deleting valid gameplay preferences.
+- Weapon loadouts and attachment changes now use the shared atomic JSON writer instead of predictable temporary filenames.
+- The selected mode/map loader handles valid JSON with the wrong top-level type and writes selections atomically after validating compatibility.
+- The Player API exposes only a safe profile summary (UUID, display name, creation date, storage mode); it does not expose filesystem paths or transmit profile data.
+- Portable state remains in `Data/State`, so the profile stays with the extracted folder and works offline. Moving the whole portable folder moves the profile with it.
+- Automated tests cover first-run creation, restart persistence, preservation of existing cosmetics, and recovery from malformed profile metadata.
+
+The profile is local-only. No account registration, analytics upload, cloud sync, or machine fingerprint is introduced. Custom loadouts continue to use the existing `loadouts.json` format and are initialized when game data tables are available.

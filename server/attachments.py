@@ -131,9 +131,7 @@ def forget(weapon):
 def store(v):
     if profiles.current():
         return profiles.current().store(selection=v)
-    with open(CHOICE + ".tmp", "w", encoding="utf-8") as f:
-        json.dump(v, f)
-    os.replace(CHOICE + ".tmp", CHOICE)
+    paths.save_json(CHOICE, v, indent=2)
 
 
 def placed(weapon, loadout, kind):

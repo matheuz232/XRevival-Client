@@ -98,10 +98,8 @@ def same_world(a, b):
 
 def chosen():
     """(mode, map) to start with"""
-    try:
-        with open(FILE) as f:
-            v = json.load(f)
-    except (OSError, ValueError):
+    v = paths.load_json(FILE, {})
+    if not isinstance(v, dict):
         v = {}
     m, p = os.environ.get("FR_MODE") or v.get("mode"), os.environ.get("FR_MAP") or v.get("arena")
     m = m if m in MODES else "domination"
@@ -109,8 +107,9 @@ def chosen():
 
 
 def store(mode, arena):
-    with open(FILE, "w") as f:
-        json.dump(dict(mode=mode, arena=arena), f)
+    if mode not in MODES or arena not in MAPS or not fits(mode, arena):
+        raise ValueError("The selected mode and map are not compatible.")
+    paths.save_json(FILE, dict(mode=mode, arena=arena))
 
 
 def create(mode, arena, send, uid_table, pvp, where, **k):

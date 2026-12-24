@@ -88,20 +88,20 @@ def clean(L):
 def fetch():
     if profiles.current():
         return json.loads(json.dumps(profiles.current().loadouts))
-    try:
-        with open(FILE, encoding="utf-8") as f:
-            L = json.load(f)
-    except (OSError, ValueError):
-        L = []
-    return (L + factory()[len(L) :])[:N]
+    L = paths.load_json(FILE, None)
+    if not isinstance(L, list):
+        L = factory()
+    else:
+        L = (L + factory()[len(L) :])[:N]
+    if not os.path.isfile(FILE) or paths.load_json(FILE, None) != L:
+        paths.save_json(FILE, L, indent=1)
+    return L
 
 
 def store(L):
     if profiles.current():
         return profiles.current().store(loadouts=L)
-    with open(FILE + ".tmp", "w", encoding="utf-8") as f:
-        json.dump(L, f, indent=1)
-    os.replace(FILE + ".tmp", FILE)
+    paths.save_json(FILE, L, indent=1)
 
 
 def _uid(m, p):

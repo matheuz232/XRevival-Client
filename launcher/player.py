@@ -13,7 +13,7 @@ import time
 from concurrent import futures
 
 import paths
-from launcher import assets, i18n, install, session, update, window
+from launcher import assets, i18n, install, profile as player_profile, session, update, window
 from launcher.i18n import t
 from launcher.window import UserError
 
@@ -106,6 +106,7 @@ class Api:
     def __init__(self):
         from launcher.host import Api as HostApi
 
+        player_profile.ensure()
         self.assets = assets.Assets()
         self.session = session.Session(lambda: self.changed())
         self.host_api = HostApi()
@@ -336,6 +337,7 @@ class Api:
             leaving=self.leaving,
             newer=self.newer and {k: self.newer[k] for k in ("version", "notes")},
             welcome_pending=welcome_pending(),
+            profile=player_profile.summary(),
         )
         try:
             r["host"] = self.host_api.state()
@@ -477,6 +479,7 @@ class Api:
             elif k in ("name", "server", "master", "avatar"):
                 s[k] = plain(v, 20 if k == "name" else 200) or session.DEFAULTS[k]
         session.save(s)
+        player_profile.rename(s["name"])
         if "updates" in d:
             self.newer = None
             self._look_for_update()

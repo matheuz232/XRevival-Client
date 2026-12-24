@@ -27,6 +27,7 @@ Implemented in that branch:
 - Former Rebel source and attribution to Rucerdo, with third-party license notices retained.
 - Player and Host APIs integrated into one launcher window, with hosting/administration presented in its own tab.
 - A Portuguese first-launch welcome window that credits the original project and is persisted after dismissal.
+- A local player profile is created on first launch with a stable UUID and timestamps. Existing Player settings, faction/character/ability, selected loadout, weapon skins, outfits and attachment selections are retained in the profile state folder; missing preference files receive safe defaults. The portable build keeps this data under `Data/State`, alongside the portable folder, so it works offline and survives application updates.
 - Local game web services use dynamically assigned loopback ports rather than assuming that port 8080 is free.
 - Portable runtime scaffolding: embedded Python, pinned dependencies, native DLL and hash manifest, bundled WebView2 Fixed Version runtime, and a native `XRevival.exe` bootstrap.
 - Startup failures produce a Windows error dialog and a diagnostic log under `Data/State/startup.log`.

@@ -621,6 +621,22 @@ function profile(place) {
       field(t('profile.name'), h('input', { type: 'text', maxLength: 20, value: name, disabled: opened(), 'data-focus': 'name', onchange: rename })),
       h('p', {}, t(opened() ? 'profile.name_locked' : 'profile.name_about')),
       field(t('ui.language'), ui.languages()),
+      h(
+        'div.profile-actions',
+        {},
+        h('button.secondary', { onclick: () => ask('export_settings') }, t('settings.export_button')),
+        h(
+          'button.secondary',
+          {
+            onclick: async () => {
+              if (await ui.question(t('settings.import_title'), t('settings.import_confirm'), { yes: t('settings.import_button') })) {
+                ask('import_settings');
+              }
+            },
+          },
+          t('settings.import_button'),
+        ),
+      ),
     ];
   });
   const button = (picture) => {

@@ -222,6 +222,43 @@ jobs:
           "part_count=$partNumber" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           Write-Host "Split $($fileInfo.Length) bytes into $partNumber parts; SHA-256: $hash"
 
+      - name: Reassemble and verify portable preview parts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $directory = Join-Path $env:GITHUB_WORKSPACE "dist/preview-parts"
+          $manifest = Get-Content -LiteralPath (Join-Path $directory "manifest.json") -Raw | ConvertFrom-Json
+          $parts = @(Get-ChildItem -LiteralPath $directory -Filter "XRevival-Portable.zip.part*" -File | Sort-Object Name)
+          if ($parts.Count -ne [int]$manifest.part_count) {
+            throw "Preview part count does not match its manifest."
+          }
+          for ($i = 0; $i -lt $parts.Count; $i++) {
+            $expected = "XRevival-Portable.zip.part{0:D2}" -f ($i + 1)
+            if ($parts[$i].Name -ne $expected) {
+              throw "Missing or out-of-order preview part: $expected"
+            }
+          }
+
+          $joined = Join-Path $env:RUNNER_TEMP "XRevival-Portable-reassembled.zip"
+          $output = [System.IO.File]::Create($joined)
+          try {
+            foreach ($part in $parts) {
+              $input = [System.IO.File]::OpenRead($part.FullName)
+              try { $input.CopyTo($output) } finally { $input.Dispose() }
+            }
+          }
+          finally {
+            $output.Dispose()
+          }
+
+          $actualSize = (Get-Item -LiteralPath $joined).Length
+          $actualHash = (Get-FileHash -LiteralPath $joined -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualSize -ne [long]$manifest.size_bytes -or $actualHash -ne $manifest.sha256) {
+            throw "Reassembled preview does not match the original ZIP size and SHA-256."
+          }
+          Remove-Item -LiteralPath $joined -Force
+          Write-Host "Reassembled $($parts.Count) parts successfully; SHA-256 matches $actualHash."
+
       - name: Upload portable preview part 01
         if: ${{ fromJSON(steps.split.outputs.part_count) >= 1 }}
         uses: actions/upload-artifact@v4

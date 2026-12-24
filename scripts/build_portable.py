@@ -81,24 +81,19 @@ def include_webview2(stage: Path, runtime_source: Path) -> None:
 
 
 def build_native(stage: Path, zig: str) -> None:
-    import paths
     from launcher import build_client
 
-    folder = tempfile.mkdtemp(prefix="xrevival-native-")
-    try:
-        built = build_client.build(print, zig=zig)
-        target = stage / "Components" / "upc_r2_loader64.dll"
-        shutil.copy2(built, target)
-        source = ROOT / "client" / "local_client.cpp"
-        manifest = {
-            "architecture": "x86_64",
-            "source_sha256": sha256(source),
-            "dll_sha256": sha256(target),
-            "compiler": build_client.ZIG,
-        }
-        (stage / "Components" / "client-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    finally:
-        shutil.rmtree(folder, ignore_errors=True)
+    built = build_client.build(print, zig=zig)
+    target = stage / "Components" / "upc_r2_loader64.dll"
+    shutil.copy2(built, target)
+    source = ROOT / "client" / "local_client.cpp"
+    manifest = {
+        "architecture": "x86_64",
+        "source_sha256": sha256(source),
+        "dll_sha256": sha256(target),
+        "compiler": build_client.ZIG,
+    }
+    (stage / "Components" / "client-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
 
 def build_bootstrap(stage: Path, zig: str) -> None:

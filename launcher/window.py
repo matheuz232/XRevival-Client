@@ -226,10 +226,15 @@ class Window:
         subprocess.Popen([edge, "--app=" + url, "--user-data-dir=" + profile, "--window-size=%d,%d" % self.size, *options])
 
     def restart(self):
-        """another process, with the code there is now, goes on serving the page that is open"""
+        """Restart after an update; portable WebView windows must be recreated by the new process."""
         self.server.shutdown()
         self.server.server_close()
-        subprocess.Popen([paths.python_executable(), "-m", "launcher." + self.name], cwd=paths.ROOT, env={**os.environ, AGAIN: f"{self.port} {self.key}"})
+        env = dict(os.environ)
+        if not paths.PORTABLE:
+            env[AGAIN] = f"{self.port} {self.key}"
+        else:
+            env.pop(AGAIN, None)
+        subprocess.Popen([paths.python_executable(), "-m", "launcher." + self.name], cwd=paths.ROOT, env=env)
         os._exit(0)
 
     def open(self):
@@ -239,8 +244,16 @@ class Window:
         paths.save_json(self.open_file, {"port": self.port, "key": self.key})
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         if not self.taken_over:
-            self._show(self.url)
-        self.last_seen = time.time() + 25  # what it takes to open the first time
+            if paths.PORTABLE:
+                # pywebview owns the main thread and returns only when its window closes.
+                self.last_seen = time.time()
+                self._show(self.url)
+                self.last_seen = time.time()
+            else:
+                self._show(self.url)
+                self.last_seen = time.time() + 25  # allow the external browser to attach
+        else:
+            self.last_seen = time.time() - 5
         while self.watching or time.time() - self.last_seen < 4 or self.api.busy():
             time.sleep(1)
         try:
@@ -265,6 +278,8 @@ def ask_folder(title, start):
         ]
 
     send_message = ctypes.windll.user32.SendMessageW
+    send_message.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+    send_message.restype = ctypes.c_ssize_t
     selection = ctypes.create_unicode_buffer(start or "")
     callback_type = ctypes.WINFUNCTYPE(ctypes.c_int, wintypes.HWND, wintypes.UINT, wintypes.LPARAM, wintypes.LPARAM)
 
@@ -290,6 +305,10 @@ def ask_folder(title, start):
         return ""
     try:
         shell.SHGetPathFromIDListW.argtypes = [ctypes.c_void_p, wintypes.LPWSTR]
+        shell.SHGetPathFromIDListW.restype = wintypes.BOOL
         return display.value if shell.SHGetPathFromIDListW(pidl, display) else ""
     finally:
-        ctypes.windll.ole32.CoTaskMemFree(ctypes.c_void_p(pidl))
+        free = ctypes.windll.ole32.CoTaskMemFree
+        free.argtypes = [ctypes.c_void_p]
+        free.restype = None
+        free(ctypes.c_void_p(pidl))

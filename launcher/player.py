@@ -13,6 +13,7 @@ from concurrent import futures
 import paths
 from launcher import assets, i18n, install, session, update, window
 from launcher.i18n import t
+from launcher.window import UserError
 
 WELCOME_FILE = paths.state("xrevival.json")
 
@@ -28,8 +29,6 @@ def mark_welcome_seen():
         value = {}
     if value.get("welcome_seen") is not True:
         paths.save_json(WELCOME_FILE, value | {"welcome_seen": True})
-from launcher.window import UserError
-
 THUMBNAILS = os.path.join(paths.ASSETS, "thumbnails")
 THUMBNAIL_LIMIT = 1 << 20
 LIMITS = dict(warmup=(0, 60), rivals=(0, 6), allies=(0, 5), level=(1, 3))

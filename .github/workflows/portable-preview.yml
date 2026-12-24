@@ -141,6 +141,8 @@ jobs:
           python -m tests
 
       - name: Build XRevival Portable
+        env:
+          PYTHONPATH: .
         run: python scripts/build_portable.py --output dist
 
       - name: Publish portable preview artifact

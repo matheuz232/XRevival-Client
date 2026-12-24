@@ -63,11 +63,7 @@ def run(command: list[str], **kwargs) -> None:
 
 def write_package_manifest(stage: Path) -> None:
     """Record hashes for every packaged file except the manifest itself."""
-    files = {
-        path.relative_to(stage).as_posix(): sha256(path)
-        for path in sorted(stage.rglob("*"))
-        if path.is_file() and path.name != "portable-manifest.json"
-    }
+    files = {path.relative_to(stage).as_posix(): sha256(path) for path in sorted(stage.rglob("*")) if path.is_file() and path.name != "portable-manifest.json"}
     manifest = {"format_version": 1, "architecture": "x86_64", "files": files}
     (stage / "portable-manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
@@ -103,7 +99,7 @@ def verify_archive(archive_path: Path) -> None:
             listed = manifest.get("files")
             if manifest.get("format_version") != 1 or manifest.get("architecture") != "x86_64" or not isinstance(listed, dict):
                 raise RuntimeError("Portable package manifest has an unsupported format.")
-            actual = {name[len(prefix):] for name in files if name != prefix + "portable-manifest.json"}
+            actual = {name[len(prefix) :] for name in files if name != prefix + "portable-manifest.json"}
             if set(listed) != actual:
                 raise RuntimeError("Portable package manifest does not match the ZIP contents.")
             for name, digest in listed.items():

@@ -74,6 +74,19 @@ with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as kep
     update._get = lambda url, most: good
     files = update.download(newer)
     assert files.keys() == {"a.py", "sub/c.py", "release.json"}
+
+    # A release must have one top-level folder and unique relative paths.
+    mixed_roots = io.BytesIO()
+    with zipfile.ZipFile(mixed_roots, "w") as z:
+        z.writestr("Top/a.py", "a")
+        z.writestr("Other/b.py", "b")
+    fails("update.damaged", update.unpack, mixed_roots.getvalue(), "1.1.0")
+
+    duplicate_paths = io.BytesIO()
+    with zipfile.ZipFile(duplicate_paths, "w") as z:
+        z.writestr("Top/a.py", "first")
+        z.writestr("Top/a.py", "second")
+    fails("update.damaged", update.unpack, duplicate_paths.getvalue(), "1.1.0")
     fails("update.damaged", update.download, newer | dict(sha256="0" * 64))
     fails("update.damaged", update.unpack, good, "1.2.0")
     fails("update.damaged", update.unpack, good[:-30], "1.1.0")

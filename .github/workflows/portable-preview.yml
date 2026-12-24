@@ -243,8 +243,8 @@ jobs:
           $output = [System.IO.File]::Create($joined)
           try {
             foreach ($part in $parts) {
-              $input = [System.IO.File]::OpenRead($part.FullName)
-              try { $input.CopyTo($output) } finally { $input.Dispose() }
+              $partStream = [System.IO.File]::OpenRead($part.FullName)
+              try { $partStream.CopyTo($output) } finally { $partStream.Dispose() }
             }
           }
           finally {
